@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Copy, FileDown, Plus, Trash2 } from "lucide-react";
+import { Copy, FileDown, Trash2 } from "lucide-react";
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import BuildTableButton from "./BuildTableButton";
 
@@ -10,7 +10,7 @@ export default function NoticeDetails({
   onSaveTenderResults,
   error,
 }) {
-  const [newTenderIds, setNewTenderIds] = useState([]);
+  const [newTenderIds, setNewTenderIds] = useState([""]);
   const [copyStatus, setCopyStatus] = useState("");
   const [collectRequest, setCollectRequest] = useState(null);
   const [collectingTenderId, setCollectingTenderId] = useState("");
@@ -228,32 +228,42 @@ export default function NoticeDetails({
 
       <div className="flex items-center gap-2">
         {newTenderIds.map((id, index) => (
-          <label key={index} className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="sr-only">New tender ID {index + 1}</span>
-            <input
-              inputMode="numeric"
-              pattern="[0-9]+"
-              value={id}
-              onChange={(event) =>
+          <form
+            key={index}
+            className="flex min-w-0 flex-1 items-center gap-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!id.trim()) return;
+              const added = await onAddTender(notice.id, id);
+              if (added) {
                 setNewTenderIds((current) =>
-                  current.map((value, i) =>
-                    i === index ? event.target.value : value,
-                  ),
-                )
+                  current.map((value, i) => (i === index ? "" : value)),
+                );
               }
-              onBlur={() => onAddTender(notice.id, id)}
-              placeholder="Tender ID (e.g. 1234567)"
-              className="default min-w-0 w-full"
-            />
-          </label>
+            }}
+          >
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">New tender ID {index + 1}</span>
+              <input
+                inputMode="numeric"
+                pattern="[0-9]+"
+                value={id}
+                onChange={(event) =>
+                  setNewTenderIds((current) =>
+                    current.map((value, i) =>
+                      i === index ? event.target.value : value,
+                    ),
+                  )
+                }
+                placeholder={`New tender ID ${index + 1}`}
+                className="default min-w-0 w-full"
+              />
+            </label>
+            <button type="submit" className="secondary shrink-0" disabled={!id.trim()}>
+              Add ID
+            </button>
+          </form>
         ))}
-        <button
-          type="button"
-          className="secondary flex shrink-0 items-center justify-center gap-1 px-3"
-          onClick={() => setNewTenderIds((current) => [...current, ""])}
-        >
-          <Plus size={16} /> Add ID
-        </button>
       </div>
       {error && (
         <p role="alert" className="text-xs text-red-600">

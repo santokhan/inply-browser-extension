@@ -102,15 +102,15 @@ export default function Notices() {
   }, [tenantUid]);
 
   async function saveTenderIdToNotice(noticeId, value) {
-    if (!value?.trim()) return;
+    if (!value?.trim()) return false;
     const notice = notices.find((item) => item.id === noticeId);
     if (!notice) {
       setError("Create or select a notice first.");
-      return;
+      return false;
     }
     try {
       const id = normalizeTenderId(value);
-      if (Object.hasOwn(notice.tenders || {}, id)) return;
+      if (Object.hasOwn(notice.tenders || {}, id)) return true;
       await updateDoc(doc(db, "notices", tenantUid, "items", noticeId), {
         [`tenders.${id}`]: {
           tenderID: id,
@@ -127,8 +127,10 @@ export default function Notices() {
         },
       });
       setError("");
+      return true;
     } catch (err) {
       setError(err.message || "Could not add tender ID.");
+      return false;
     }
   }
 
@@ -189,6 +191,7 @@ export default function Notices() {
         ...current,
       ]);
       setActiveNoticeId(noticeRef.id);
+      setNoticeName("");
       setTenderIds([""]);
     } catch (err) {
       setError(err.message || "Could not create notice.");
