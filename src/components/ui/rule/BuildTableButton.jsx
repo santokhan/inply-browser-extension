@@ -241,6 +241,7 @@ export default function BuildTableButton({
   collectRequest,
   onCollectComplete,
   onSave,
+  showBuildButton = true,
 }) {
   const { recordCustomerLogin } = useCustomerSession();
   const [building, setBuilding] = useState(false);
@@ -495,15 +496,17 @@ export default function BuildTableButton({
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        className="secondary flex w-full items-center justify-center gap-2"
-        onClick={buildTable}
-        disabled={building}
-      >
-        <Table size={16} aria-hidden="true" />{" "}
-        {building ? buildStage || "Building..." : "Build Table"}
-      </button>
+      {showBuildButton && (
+        <button
+          type="button"
+          className="secondary flex w-full items-center justify-center gap-2"
+          onClick={buildTable}
+          disabled={building}
+        >
+          <Table size={16} aria-hidden="true" />{" "}
+          {building ? buildStage || "Building..." : "Build Table"}
+        </button>
+      )}
 
       <div className="overflow-x-auto rounded border border-gray-200">
         <table className="w-full min-w-300 text-left text-xs text-gray-600">

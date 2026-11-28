@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Copy, FileDown, Trash2 } from "lucide-react";
+import { Copy, FileDown, Sparkles, Trash2 } from "lucide-react";
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import BuildTableButton from "./BuildTableButton";
 
@@ -200,15 +200,16 @@ export default function NoticeDetails({
               <div className="min-w-0 flex-1 font-semibold">Tender {id}</div>
               <button
                 type="button"
-                className="secondary shrink-0 px-2 py-1 text-xs!"
-                aria-label={`Collect notice information for tender ${id}`}
+                className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
+                aria-label={`Gather notice information for tender ${id}`}
                 disabled={Boolean(collectingTenderId)}
                 onClick={() => {
                   setCollectingTenderId(id);
                   setCollectRequest({ id, key: Date.now() });
                 }}
               >
-                {collectingTenderId === id ? "Collecting..." : "Collect"}
+                <Sparkles size={14} aria-hidden="true" />
+                {collectingTenderId === id ? "Gathering..." : "Gather"}
               </button>
               <button
                 type="button"
@@ -281,6 +282,7 @@ export default function NoticeDetails({
         onSave={(tenderId, data) =>
           onSaveTenderResults(notice.id, tenderId, data)
         }
+        showBuildButton={false}
       />
       <button
         type="button"
