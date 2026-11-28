@@ -8,7 +8,27 @@ export async function clickAllTendersLink(tabId, filters) {
     func: openAllTenders,
     args: [filters],
   });
-  return execution?.result ?? { ok: false, message: "Could not open All Tenders." };
+  const result = execution?.result;
+  if (!result?.ok) return result ?? { ok: false, message: "Could not open All Tenders." };
+
+  // Clicking the site's link starts a full page navigation. Run the search
+  // after that navigation completes instead of relying on sessionStorage and
+  // a separately injected document-start handler to race the site's scripts.
+  if (result.searchStarted) return result;
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.status === "complete" && tab.url?.includes("/resources/common/AllTenders.jsp")) {
+      const [searchExecution] = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        func: openAllTenders,
+        args: [filters],
+      });
+      return searchExecution?.result ?? { ok: false, message: "Could not search All Tenders." };
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return { ok: false, message: "All Tenders did not finish loading. Please try again." };
 }
 
 function setNoticeFilterOnPage(field, value) {

@@ -2,14 +2,36 @@
 export function openAllTenders(filters) {
   const { procurementType = "", procurementMethod = "", procurementNature = "", tenderId = "" } = filters || {};
 
-  function setFieldsAndSearch() {
-    const form = document.querySelector("#alltenderFrm");
-    const fields = [
-      [form?.querySelector("#cmbType"), procurementType],
-      [form?.querySelector("#cmbProcMethod"), procurementMethod],
-      [form?.querySelector("#procNature"), procurementNature],
-    ];
-    if (fields.some(([field]) => !field)) {
+  async function setFieldsAndSearch() {
+    const deadline = Date.now() + 15000;
+    let form;
+    let fields;
+    let tenderField;
+    let searchButton;
+
+    while (Date.now() < deadline) {
+      form = document.querySelector("#alltenderFrm");
+      fields = [
+        [form?.querySelector("#cmbType"), procurementType],
+        [form?.querySelector("#cmbProcMethod"), procurementMethod],
+        [form?.querySelector("#procNature"), procurementNature],
+      ];
+      tenderField = tenderId
+        ? form?.querySelector('input[name="tenderId"][id="tenderId"]')
+        : null;
+      searchButton = form?.querySelector("#btnSearch")
+        || [...(form?.querySelectorAll('button, input[type="button"], input[type="submit"]') || [])]
+          .find((button) => button.value?.trim().toLowerCase() === "search"
+            || button.textContent?.trim().toLowerCase() === "search");
+
+      if (
+        form && fields.every(([field]) => field) &&
+        (!tenderId || tenderField) && searchButton && !searchButton.disabled
+      ) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+
+    if (!form || fields.some(([field]) => !field) || (tenderId && !tenderField)) {
       return { ok: false, message: "The eGP search form is not ready." };
     }
 
@@ -21,33 +43,28 @@ export function openAllTenders(filters) {
     }
 
     if (tenderId) {
-      const tenderField = form.querySelector('input[name="tenderId"][id="tenderId"]');
-      if (!tenderField) return { ok: false, message: "The Tender ID search field is not available." };
       tenderField.value = String(tenderId);
       tenderField.dispatchEvent(new Event("input", { bubbles: true }));
       tenderField.dispatchEvent(new Event("change", { bubbles: true }));
+      if (tenderField.value.trim() !== String(tenderId).trim()) {
+        return { ok: false, message: "The Tender ID could not be entered in the search field." };
+      }
     }
 
-    const searchButton = form.querySelector("#btnSearch")
-      || [...form.querySelectorAll('button, input[type="button"], input[type="submit"]')]
-        .find((button) => button.value?.trim().toLowerCase() === "search"
-          || button.textContent?.trim().toLowerCase() === "search");
     if (!searchButton || searchButton.disabled) {
       return { ok: false, message: "The eGP Search button is not available." };
     }
     searchButton.click();
-    return { ok: true };
+    return { ok: true, searchStarted: true };
   }
 
   if (window.location.pathname.endsWith("/AllTenders.jsp")) {
-    sessionStorage.setItem("inply:notice:filters", JSON.stringify({ procurementType, procurementMethod, procurementNature, tenderId }));
     return setFieldsAndSearch();
   }
 
   const link = document.querySelector('a[href="/resources/common/AllTenders.jsp?h=f"]');
   if (!link) return { ok: false, message: "All Tenders link not found on this page." };
 
-  sessionStorage.setItem("inply:notice:filters", JSON.stringify({ procurementType, procurementMethod, procurementNature, tenderId }));
   link.click();
   return { ok: true };
 }

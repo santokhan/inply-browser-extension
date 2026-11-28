@@ -17,7 +17,9 @@ function LoggedInCustomer({ customer }) {
         <div className="flex items-center gap-3 px-3">
           <TabsList className="min-w-0 flex-1">
             <TabsTrigger value="ltm">LTM Form</TabsTrigger>
-            {import.meta.env.DEV && <TabsTrigger value="test">Test</TabsTrigger>}
+            {import.meta.env.DEV && (
+              <TabsTrigger value="test">Test</TabsTrigger>
+            )}
           </TabsList>
           <div className="shrink-0">
             <OpenFillLink />
@@ -37,8 +39,11 @@ function LoggedInCustomer({ customer }) {
   }
 
   return (
-    <CollectBusinessDetails key={customer.id || customer.email} customer={customer} />
-  )
+    <CollectBusinessDetails
+      key={customer.id || customer.email}
+      customer={customer}
+    />
+  );
 }
 
 export default function CustomersSection() {
@@ -46,21 +51,29 @@ export default function CustomersSection() {
 
   return (
     <>
-      <section aria-labelledby="customers-heading" className="mt-4 border-t border-gray-200 space-y-3 py-2">
-        {currentCustomer ?
+      <section
+        aria-labelledby="customers-heading"
+        className="mt-4 border-t border-gray-200 space-y-3 py-2"
+      >
+        {currentCustomer ? (
           <>
             <div className="mx-3 mb-3">
               <CustomerSessionStatus />
-              {CUSTOMER_DETAIL_FIELDS.every((field) => currentCustomer[field]?.trim()) && (
-                <TenderBasket key={currentCustomer.id || currentCustomer.email} customer={currentCustomer} />
+              {CUSTOMER_DETAIL_FIELDS.every((field) =>
+                currentCustomer[field]?.trim(),
+              ) && (
+                <TenderBasket
+                  key={currentCustomer.id || currentCustomer.email}
+                  customer={currentCustomer}
+                />
               )}
             </div>
             <LoggedInCustomer customer={currentCustomer} />
-            <NoticePreparationSection />
           </>
-          :
+        ) : (
           <CustomerAccounts />
-        }
+        )}
+        <NoticePreparationSection />
       </section>
     </>
   );

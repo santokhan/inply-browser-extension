@@ -1,16 +1,17 @@
 # Tender data collection
 
-The **Build Table** action in a notice collects tender summary data from the
-active eProcure tab, saves each successful result, and opens the last collected
-tender brief in that same tab. After the brief loads, it reads the page in
-memory to extract financial amounts.
+The **Build Table** action in a notice signs in to eProcure with a saved customer
+account, collects tender summary data, saves each successful result, and opens
+the last collected tender brief in that same tab. After the brief loads, it
+reads the page in memory to extract financial amounts.
 
 ## Process
 
 ```mermaid
 flowchart TD
-    Start[Click Build Table] --> Check[Check tender IDs and active eProcure tab]
-    Check --> Search[Search All Tenders for a tender ID]
+    Start[Click Build Table] --> Check[Check tender IDs and tenant session]
+    Check --> Login[Sign in using a saved customer account]
+    Login --> Search[Search All Tenders for a tender ID]
     Search --> Wait[Wait for the result table to load]
     Wait --> Read[Read the matching row from #resultTable]
     Read --> Found{Matching row found?}
@@ -29,8 +30,11 @@ flowchart TD
 ## Implementation details
 
 - `src/components/ui/rule/BuildTableButton.jsx` owns the collection loop and
-  table display. It requires the active tab to be an eProcure page that has
-  finished loading.
+  table display. It signs in using the first saved customer account with
+  credentials; no specific customer needs to be selected.
+- Customer sign-in uses the existing `loginCustomer` background action. If
+  eProcure requests verification, the extension waits for it to be completed
+  before continuing in the signed-in tab.
 - `clickAllTendersLink` starts the All Tenders search for each ID. The collector
   polls the original tab for up to 30 seconds and reads the row whose tender ID
   matches the requested ID.
@@ -43,7 +47,8 @@ flowchart TD
 - After navigation, the extension waits up to 30 seconds for the same tab to
   finish loading a new eProcure page and reads its contents in memory. Page text
   and URL are not saved.
-- It reads tender security from the lot table's Tender/Proposal Security column.
+- It reads tender security from the lot table's Tender/Proposal Security column
+  marked "Amount in BDT", avoiding the separate security submission deadline.
   It reads Price from a labeled price or Tender/Proposal Document Price field,
   with a Bank Draft label as a fallback. It reads the estimate from a labeled
   estimated/project cost field. Values are saved as `price`, `security`, and
@@ -51,8 +56,6 @@ flowchart TD
   the table. The existing `credit` field remains visible and its saved value is
   carried forward when rebuilding the table. Financial amounts are stored as
   numbers; missing amounts are stored as `null` and displayed as a dash.
-- When notices load, any previously stored `pageText`, `pageTest`, and
-  `pageUrl` fields are deleted from their tender entries in Firestore.
 - In the supplied notice markup, the lot security amount is `150000` and the
   document price is `2500`. The markup has no estimated project
   cost field, so `estimatedCost` will remain blank for that notice.

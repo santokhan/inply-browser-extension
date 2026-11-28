@@ -21,8 +21,11 @@ import NoticeList from "./NoticeList";
 function getNoticeRouteId() {
   const match = window.location.hash.match(/^#\/notices\/([^/?#]+)/);
   if (!match) return "";
-  try { return decodeURIComponent(match[1]); }
-  catch { return ""; }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return "";
+  }
 }
 
 export default function Notices() {
@@ -49,40 +52,49 @@ export default function Notices() {
       setLoading(false);
       return;
     }
-    const noticesQuery = query(collection(db, "notices", tenantUid, "items"), orderBy("createdAt", "desc"));
-    return onSnapshot(noticesQuery, (snapshot) => {
-      const loadedNotices = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
-      setNotices(loadedNotices);
-      for (const notice of loadedNotices) {
-        const legacyFields = {};
-        for (const [tenderId, tender] of Object.entries(notice.tenders || {})) {
-          if (tender && Object.hasOwn(tender, "bankDraft")) {
-            legacyFields[`tenders.${tenderId}.price`] = tender.price ?? tender.bankDraft;
-            legacyFields[`tenders.${tenderId}.bankDraft`] = deleteField();
+    const noticesQuery = query(
+      collection(db, "notices", tenantUid, "items"),
+      orderBy("createdAt", "desc"),
+    );
+    return onSnapshot(
+      noticesQuery,
+      (snapshot) => {
+        const loadedNotices = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        }));
+        setNotices(loadedNotices);
+        for (const notice of loadedNotices) {
+          const legacyFields = {};
+          for (const [tenderId, tender] of Object.entries(
+            notice.tenders || {},
+          )) {
+            if (tender && Object.hasOwn(tender, "bankDraft")) {
+              legacyFields[`tenders.${tenderId}.price`] =
+                tender.price ?? tender.bankDraft;
+              legacyFields[`tenders.${tenderId}.bankDraft`] = deleteField();
+            }
           }
-          if (tender && Object.hasOwn(tender, "pageText")) {
-            legacyFields[`tenders.${tenderId}.pageText`] = deleteField();
-          }
-          if (tender && Object.hasOwn(tender, "pageTest")) {
-            legacyFields[`tenders.${tenderId}.pageTest`] = deleteField();
-          }
-          if (tender && Object.hasOwn(tender, "pageUrl")) {
-            legacyFields[`tenders.${tenderId}.pageUrl`] = deleteField();
-          }
-        }
-        if (Object.keys(legacyFields).length) {
-          updateDoc(doc(db, "notices", tenantUid, "items", notice.id), legacyFields)
-            .catch((cleanupError) => {
-              console.warn(`Could not remove stored page text and URL from notice ${notice.id}:`, cleanupError);
+          if (Object.keys(legacyFields).length) {
+            updateDoc(
+              doc(db, "notices", tenantUid, "items", notice.id),
+              legacyFields,
+            ).catch((cleanupError) => {
+              console.warn(
+                `Could not remove stored page text and URL from notice ${notice.id}:`,
+                cleanupError,
+              );
             });
+          }
         }
-      }
-      setLoading(false);
-      setError("");
-    }, (err) => {
-      setLoading(false);
-      setError(err.message || "Could not load notices.");
-    });
+        setLoading(false);
+        setError("");
+      },
+      (err) => {
+        setLoading(false);
+        setError(err.message || "Could not load notices.");
+      },
+    );
   }, [tenantUid]);
 
   async function saveTenderIdToNotice(noticeId, value) {
@@ -162,8 +174,16 @@ export default function Notices() {
     setError("");
     try {
       const noticeRef = doc(collection(db, "notices", tenantUid, "items"));
-      await setDoc(noticeRef, { id: noticeRef.id, name, tenders: {}, createdAt: serverTimestamp() });
-      setNotices((current) => [{ id: noticeRef.id, name, tenders: {} }, ...current]);
+      await setDoc(noticeRef, {
+        id: noticeRef.id,
+        name,
+        tenders: {},
+        createdAt: serverTimestamp(),
+      });
+      setNotices((current) => [
+        { id: noticeRef.id, name, tenders: {} },
+        ...current,
+      ]);
       setActiveNoticeId(noticeRef.id);
       setTenderIds([""]);
     } catch (err) {
@@ -195,10 +215,20 @@ export default function Notices() {
       await updateDoc(doc(db, "notices", tenantUid, "items", noticeId), {
         [`tenders.${tenderId}`]: deleteField(),
       });
-      setNotices((current) => current.map((notice) => notice.id === noticeId ? {
-        ...notice,
-        tenders: Object.fromEntries(Object.entries(notice.tenders || {}).filter(([id]) => id !== tenderId)),
-      } : notice));
+      setNotices((current) =>
+        current.map((notice) =>
+          notice.id === noticeId
+            ? {
+                ...notice,
+                tenders: Object.fromEntries(
+                  Object.entries(notice.tenders || {}).filter(
+                    ([id]) => id !== tenderId,
+                  ),
+                ),
+              }
+            : notice,
+        ),
+      );
     } catch (err) {
       setError(err.message || "Could not remove tender ID.");
     }
@@ -213,7 +243,9 @@ export default function Notices() {
     setError("");
     try {
       await updateDoc(doc(db, "notices", tenantUid, "items", id), { name });
-      setNotices((current) => current.map((item) => item.id === id ? { ...item, name } : item));
+      setNotices((current) =>
+        current.map((item) => (item.id === id ? { ...item, name } : item)),
+      );
       return true;
     } catch (err) {
       setError(err.message || "Could not update notice.");
@@ -225,36 +257,86 @@ export default function Notices() {
   const routeNotice = notices.find((notice) => notice.id === noticeRouteId);
 
   return (
-    <section aria-label="Notices" className="rounded-lg border border-gray-200 bg-white p-3 space-y-3">
-      {noticeRouteId ? routeNotice ? (
-        <NoticeDetails notice={routeNotice} onBack={() => { window.location.hash = ""; }} onDelete={removeNotice} onRename={saveNoticeName} onAddTender={saveTenderIdToNotice} onRemoveTender={removeTenderId} onSaveTenderResults={saveTenderResults} error={error} />
-      ) : loading ? (
-        <p className="text-xs text-gray-500">Loading notice...</p>
+    <section
+      aria-label="Notices"
+      className="rounded-lg border border-gray-200 bg-white p-3 space-y-3"
+    >
+      {noticeRouteId ? (
+        routeNotice ? (
+          <NoticeDetails
+            notice={routeNotice}
+            onBack={() => {
+              window.location.hash = "";
+            }}
+            onDelete={removeNotice}
+            onRename={saveNoticeName}
+            onAddTender={saveTenderIdToNotice}
+            onRemoveTender={removeTenderId}
+            onSaveTenderResults={saveTenderResults}
+            error={error}
+          />
+        ) : loading ? (
+          <p className="text-xs text-gray-500">Loading notice...</p>
+        ) : (
+          <div className="space-y-2">
+            <button
+              type="button"
+              className="secondary flex items-center gap-1"
+              onClick={() => {
+                window.location.hash = "";
+              }}
+            >
+              <ArrowLeft size={14} /> Notices
+            </button>
+            <p role="status" className="text-xs text-gray-500">
+              Notice not found.
+            </p>
+          </div>
+        )
       ) : (
-        <div className="space-y-2">
-          <button type="button" className="secondary flex items-center gap-1" onClick={() => { window.location.hash = ""; }}><ArrowLeft size={14} /> Notices</button>
-          <p role="status" className="text-xs text-gray-500">Notice not found.</p>
-        </div>
-      ) : <>
-        <NewNoticeForm
-          open={open}
-          onOpen={() => setOpen(true)}
-          onClose={() => setOpen(false)}
-          activeNotice={activeNotice}
-          noticeName={noticeName}
-          onNoticeNameChange={setNoticeName}
-          onCreate={createNotice}
-          tenderIds={tenderIds}
-          onTenderIdChange={(index, value) => setTenderIds((current) => current.map((item, i) => i === index ? value : item))}
-          onSaveTenderId={(index) => saveTenderIdToNotice(activeNoticeId, tenderIds[index])}
-          onAddTenderField={() => setTenderIds((current) => [...current, ""])}
-          onNewNotice={() => { setActiveNoticeId(""); setNoticeName(""); setTenderIds([""]); }}
-          error={error}
-          saving={saving}
-        />
-        {!open && error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-        <NoticeList notices={notices} loading={loading} onOpen={(id) => { window.location.hash = `/notices/${encodeURIComponent(id)}`; }} onDelete={removeNotice} onRename={saveNoticeName} />
-      </>}
+        <>
+          <NewNoticeForm
+            open={open}
+            onOpen={() => setOpen(true)}
+            onClose={() => setOpen(false)}
+            activeNotice={activeNotice}
+            noticeName={noticeName}
+            onNoticeNameChange={setNoticeName}
+            onCreate={createNotice}
+            tenderIds={tenderIds}
+            onTenderIdChange={(index, value) =>
+              setTenderIds((current) =>
+                current.map((item, i) => (i === index ? value : item)),
+              )
+            }
+            onSaveTenderId={(index) =>
+              saveTenderIdToNotice(activeNoticeId, tenderIds[index])
+            }
+            onAddTenderField={() => setTenderIds((current) => [...current, ""])}
+            onNewNotice={() => {
+              setActiveNoticeId("");
+              setNoticeName("");
+              setTenderIds([""]);
+            }}
+            error={error}
+            saving={saving}
+          />
+          {!open && error && (
+            <p role="alert" className="text-xs text-red-600">
+              {error}
+            </p>
+          )}
+          <NoticeList
+            notices={notices}
+            loading={loading}
+            onOpen={(id) => {
+              window.location.hash = `/notices/${encodeURIComponent(id)}`;
+            }}
+            onDelete={removeNotice}
+            onRename={saveNoticeName}
+          />
+        </>
+      )}
     </section>
   );
 }

@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Table } from "lucide-react";
 import { toast } from "react-toastify";
-import { getActiveTabSafe } from "../../../utils/chrome.js";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { db, tenantAuth } from "../../../firebase/config";
+import { tenantCustomersPath } from "../../../data/tenantCustomerPaths.js";
+import useCustomerSession from "../../../hooks/useCustomerSession";
+import { CUSTOMER_LOGIN_ACTION, waitForCustomerLogin } from "../../../utils/customerLogin.js";
 import { isSiteUrl } from "../../../config/site.js";
 import { clickAllTendersLink } from "../../../utils/prepareNoticeAction.js";
 
@@ -129,22 +133,29 @@ function readTenderPage() {
   };
 
   let security = null;
-  for (const table of document.querySelectorAll("#print_area table")) {
-    const headerRow = [...table.rows].find((row) =>
-      [...row.cells].some((cell) => /tender\/proposal security/i.test(normalize(cell.innerText))),
+  const securityTable = document.querySelector("#print_area table.tableList_1");
+  if (securityTable) {
+    const headerRow = [...securityTable.rows].find((row) =>
+      [...row.cells].some((cell) => {
+        const header = normalize(cell.innerText);
+        return /tender\/proposal security/i.test(header) && /amount in bdt/i.test(header);
+      }),
     );
-    if (!headerRow) continue;
-    const securityColumn = [...headerRow.cells].findIndex((cell) =>
-      /tender\/proposal security/i.test(normalize(cell.innerText)),
-    );
-    const amounts = [...table.rows]
-      .filter((row) => row !== headerRow && row.cells.length > securityColumn)
-      .map((row) => parseAmount(row.cells[securityColumn]?.innerText));
-    const validAmounts = amounts.filter((amount) => amount !== null);
-    security = validAmounts.length
-      ? validAmounts.reduce((total, amount) => total + amount, 0)
-      : null;
-    break;
+    const securityColumn = headerRow
+      ? [...headerRow.cells].findIndex((cell) => {
+          const header = normalize(cell.innerText);
+          return /tender\/proposal security/i.test(header) && /amount in bdt/i.test(header);
+        })
+      : -1;
+    if (headerRow && securityColumn >= 0) {
+      const amounts = [...securityTable.rows]
+        .filter((row) => row !== headerRow && row.cells.length > securityColumn)
+        .map((row) => parseAmount(row.cells[securityColumn]?.innerText));
+      const validAmounts = amounts.filter((amount) => amount !== null);
+      security = validAmounts.length
+        ? validAmounts.reduce((total, amount) => total + amount, 0)
+        : null;
+    }
   }
 
   const price = parseAmount(findLabeledValue(/(?:tender\/proposal )?price(?: amount)?(?:\s*\(in bdt\))?/i)
@@ -229,7 +240,9 @@ export default function BuildTableButton({
   savedDataByTender,
   onSave,
 }) {
+  const { recordCustomerLogin } = useCustomerSession();
   const [building, setBuilding] = useState(false);
+  const [buildStage, setBuildStage] = useState("");
   const [table, setTable] = useState(() =>
     initialTable(tenderIds, savedDataByTender),
   );
@@ -246,20 +259,71 @@ export default function BuildTableButton({
     }
 
     setBuilding(true);
+    setBuildStage("Signing in...");
     setTable(initialTable(tenderIds));
     try {
-      const tab = await getActiveTabSafe();
-      if (!tab?.id || !isSiteUrl(tab.url)) {
-        toast.info("Open the eProcure page before building the table.");
-        return;
-      }
-      if (tab.status !== "complete") {
-        toast.info(
-          "Wait for the eProcure page to finish loading, then try again.",
-        );
-        return;
+      const tenantUid = tenantAuth.currentUser?.uid;
+      if (!tenantUid) throw new Error("Sign in to Tenddoo before building the table.");
+
+      const customersSnapshot = await getDocs(
+        collection(db, ...tenantCustomersPath(tenantUid)),
+      );
+      const customers = customersSnapshot.docs.map((customerDoc) => ({
+        id: customerDoc.id,
+        ...customerDoc.data(),
+      }));
+      let customer = customers.find((item) => item.email?.trim() && item.password);
+
+      if (!customer) {
+        const legacyCustomer = await getDoc(doc(db, "customerProfiles", tenantUid));
+        if (legacyCustomer.exists()) {
+          const legacy = legacyCustomer.data();
+          if (legacy.email?.trim() && legacy.password) {
+            customer = { ...legacy, id: null };
+          }
+        }
       }
 
+      if (!customer) {
+        throw new Error("Save a customer email and password before building the tender table.");
+      }
+
+      let loginResult = await chrome.runtime.sendMessage({
+        action: CUSTOMER_LOGIN_ACTION,
+        email: customer.email,
+        password: customer.password,
+      });
+      if (!loginResult?.ok) {
+        throw new Error(loginResult?.message || "Could not sign in to the customer account.");
+      }
+      if (!loginResult.submitted) {
+        toast.info("Complete the eProcure verification in its tab to continue.");
+        await waitForCustomerLogin(loginResult.tabId, { timeout: 120000 });
+        loginResult = { ...loginResult, submitted: true };
+      }
+
+      await recordCustomerLogin(customer, loginResult);
+      let tab = await chrome.tabs.get(loginResult.tabId);
+      if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl)) {
+        throw new Error("Customer sign-in finished, but its eProcure tab is unavailable.");
+      }
+      // Login can be confirmed as soon as the site's session control appears,
+      // while the same tab is still navigating to its post-login page.
+      const pageLoadDeadline = Date.now() + 30000;
+      while (tab.status !== "complete" && Date.now() < pageLoadDeadline) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        try {
+          tab = await chrome.tabs.get(loginResult.tabId);
+        } catch {
+          throw new Error("The eProcure tab closed before it finished loading.");
+        }
+        if (!isSiteUrl(tab.url || tab.pendingUrl)) {
+          throw new Error("Customer sign-in stopped because the tab left eProcure.");
+        }
+      }
+      if (tab.status !== "complete") throw new Error("eProcure took too long to finish loading. Try building the table again.");
+
+      setBuildStage("Building table...");
       const collected = [];
       const missing = [];
       let lastCollectedTenderId = "";
@@ -401,11 +465,10 @@ export default function BuildTableButton({
       }
     } catch (error) {
       console.error(error);
-      toast.error(
-        "Could not build the tender table. Check the active eProcure tab and try again.",
-      );
+      toast.error(error.message || "Could not build the tender table. Try again.");
     } finally {
       setBuilding(false);
+      setBuildStage("");
     }
   }
 
@@ -418,7 +481,7 @@ export default function BuildTableButton({
         disabled={building}
       >
         <Table size={16} aria-hidden="true" />{" "}
-        {building ? "Building..." : "Build Table"}
+        {building ? buildStage || "Building..." : "Build Table"}
       </button>
 
       <div className="overflow-x-auto rounded border border-gray-200">

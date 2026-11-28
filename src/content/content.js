@@ -680,40 +680,63 @@ window.InplyContentRouter?.register("decryptAndEncryptSave", async () => {
 if (window.location.pathname.endsWith("/AllTenders.jsp")) {
   const storedFilters = sessionStorage.getItem("inply:notice:filters");
   if (storedFilters) {
-    try {
-      const { procurementType, procurementMethod, procurementNature, tenderId } = JSON.parse(storedFilters);
-      const typeField = document.querySelector("#cmbType");
-      const methodField = document.querySelector("#cmbProcMethod");
-      const natureField = document.querySelector("#procNature");
-      if (typeField && methodField && natureField) {
+    void (async () => {
+      try {
+        const { procurementType, procurementMethod, procurementNature, tenderId } = JSON.parse(storedFilters);
+        const deadline = Date.now() + 20000;
+        let formFields;
+
+        while (Date.now() < deadline) {
+          const form = document.querySelector("#alltenderFrm");
+          const typeField = form?.querySelector("#cmbType");
+          const methodField = form?.querySelector("#cmbProcMethod");
+          const natureField = form?.querySelector("#procNature");
+          const tenderField = tenderId
+            ? form?.querySelector('input[name="tenderId"][id="tenderId"]')
+            : null;
+          const searchButton = form?.querySelector("#btnSearch");
+
+          if (
+            form && typeField && methodField && natureField &&
+            (!tenderId || tenderField) && searchButton && !searchButton.disabled
+          ) {
+            formFields = { typeField, methodField, natureField, tenderField, searchButton };
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+
+        if (!formFields) {
+          throw new Error("The All Tenders search form did not become ready.");
+        }
+
         const selectedFields = [
-          [typeField, procurementType],
-          [methodField, procurementMethod],
-          [natureField, procurementNature],
+          [formFields.typeField, procurementType],
+          [formFields.methodField, procurementMethod],
+          [formFields.natureField, procurementNature],
         ];
         for (const [field, value] of selectedFields) {
           if (value === "") continue;
-          field.value = value;
+          field.value = String(value);
           field.dispatchEvent(new Event("input", { bubbles: true }));
           field.dispatchEvent(new Event("change", { bubbles: true }));
         }
+
         if (tenderId) {
-          const tenderField = document.querySelector('#alltenderFrm input[name="tenderId"][id="tenderId"]');
-          if (tenderField) {
-            tenderField.value = String(tenderId);
-            tenderField.dispatchEvent(new Event("input", { bubbles: true }));
-            tenderField.dispatchEvent(new Event("change", { bubbles: true }));
+          formFields.tenderField.value = String(tenderId);
+          formFields.tenderField.dispatchEvent(new Event("input", { bubbles: true }));
+          formFields.tenderField.dispatchEvent(new Event("change", { bubbles: true }));
+          if (formFields.tenderField.value.trim() !== String(tenderId).trim()) {
+            throw new Error("The Tender ID could not be entered in the search field.");
           }
         }
-        const searchButton = document.querySelector("#alltenderFrm #btnSearch");
-        if (searchButton && !searchButton.disabled) {
-          sessionStorage.removeItem("inply:notice:filters");
-          searchButton.click();
-        }
+
+        sessionStorage.removeItem("inply:notice:filters");
+        formFields.searchButton.click();
+      } catch (error) {
+        console.warn("Could not apply notice search filters:", error);
+        sessionStorage.removeItem("inply:notice:filters");
       }
-    } catch (error) {
-      console.warn("Could not apply notice search filters:", error);
-      sessionStorage.removeItem("inply:notice:filters");
-    }
+    })();
   }
 }
