@@ -238,6 +238,8 @@ function initialTable(tenderIds, savedDataByTender = {}) {
 export default function BuildTableButton({
   tenderIds = [],
   savedDataByTender,
+  collectRequest,
+  onCollectComplete,
   onSave,
 }) {
   const { recordCustomerLogin } = useCustomerSession();
@@ -251,16 +253,17 @@ export default function BuildTableButton({
     setTable(initialTable(tenderIds, savedDataByTender));
   }, [tenderIds, savedDataByTender]);
 
-  async function buildTable() {
+  async function buildTable(tenderIdsToCollect = tenderIds) {
     if (building) return;
-    if (!tenderIds.length) {
+    if (!tenderIdsToCollect.length) {
       toast.info("Add a tender ID to this notice first.");
       return;
     }
 
+    const collectingSingleTender = tenderIdsToCollect.length === 1;
     setBuilding(true);
-    setBuildStage("Signing in...");
-    setTable(initialTable(tenderIds));
+    setBuildStage(collectingSingleTender ? "Collecting..." : "Signing in...");
+    if (!collectingSingleTender) setTable(initialTable(tenderIds));
     try {
       const tenantUid = tenantAuth.currentUser?.uid;
       if (!tenantUid) throw new Error("Sign in to Tenddoo before building the table.");
@@ -327,7 +330,7 @@ export default function BuildTableButton({
       const collected = [];
       const missing = [];
       let lastCollectedTenderId = "";
-      for (const tenderId of tenderIds) {
+      for (const tenderId of tenderIdsToCollect) {
         const search = await clickAllTendersLink(tab.id, { tenderId });
         if (!search?.ok) {
           missing.push(tenderId);
@@ -378,7 +381,14 @@ export default function BuildTableButton({
             existingTenderIds.add(row.tenderID);
           }
         }
-        setTable({ rows: [...collected] });
+        setTable({
+          rows: collectingSingleTender
+            ? [
+                ...table.rows.filter((row) => row.tenderID !== String(tenderId)),
+                ...collected,
+              ]
+            : [...collected],
+        });
         lastCollectedTenderId = tenderId;
         try {
           await onSave?.(tenderId, resultWithCredit);
@@ -472,6 +482,17 @@ export default function BuildTableButton({
     }
   }
 
+  useEffect(() => {
+    if (!collectRequest?.id) return;
+    let active = true;
+    buildTable([String(collectRequest.id)]).finally(() => {
+      if (active) onCollectComplete?.(collectRequest.id);
+    });
+    return () => {
+      active = false;
+    };
+  }, [collectRequest]);
+
   return (
     <div className="space-y-2">
       <button
@@ -488,8 +509,8 @@ export default function BuildTableButton({
         <table className="w-full min-w-300 text-left text-xs text-gray-600">
           <thead className="bg-gray-50 text-gray-700">
             <tr>
-              <th className="px-2 py-1.5 font-medium">S. No.</th>
-              <th className="px-2 py-1.5 font-medium">Tender/Proposal ID</th>
+              <th className="w-12 px-2 py-1.5 font-medium">S. No.</th>
+              <th className="w-32 px-2 py-1.5 font-medium">Tender/Proposal ID</th>
               <th className="px-2 py-1.5 font-medium">
                 Procurement Nature, Title
               </th>

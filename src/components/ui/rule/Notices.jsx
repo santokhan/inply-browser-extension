@@ -11,7 +11,7 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Wrench } from "lucide-react";
 import { db, tenantAuth } from "../../../firebase/config";
 import { normalizeTenderId } from "../../../utils/tenderBasket";
 import NewNoticeForm from "./NewNoticeForm";
@@ -28,10 +28,14 @@ function getNoticeRouteId() {
   }
 }
 
+function defaultNoticeName() {
+  return `Tender Notice - ${new Date().getFullYear()}`;
+}
+
 export default function Notices() {
   const tenantUid = tenantAuth.currentUser?.uid;
   const [tenderIds, setTenderIds] = useState([""]);
-  const [noticeName, setNoticeName] = useState("");
+  const [noticeName, setNoticeName] = useState(defaultNoticeName);
   const [activeNoticeId, setActiveNoticeId] = useState("");
   const [noticeRouteId, setNoticeRouteId] = useState(() => getNoticeRouteId());
   const [notices, setNotices] = useState([]);
@@ -257,19 +261,50 @@ export default function Notices() {
   const routeNotice = notices.find((notice) => notice.id === noticeRouteId);
 
   return (
-    <section
-      aria-label="Notices"
-      className="rounded-lg border border-gray-200 bg-white p-3 space-y-3"
-    >
+    <section aria-labelledby="notices-heading" className="space-y-3">
+      {noticeRouteId ? (
+        <div className="relative flex min-h-8 items-center justify-center">
+          <button
+            type="button"
+            className="secondary absolute left-0 flex items-center gap-1"
+            onClick={() => {
+              window.location.hash = "";
+            }}
+          >
+            <ArrowLeft size={14} /> Back
+          </button>
+          <h2
+            id="notices-heading"
+            className="max-w-[65%] truncate text-center text-sm font-semibold text-gray-800"
+          >
+            {routeNotice?.name || "Notice"}
+          </h2>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-4">
+          <h2
+            id="notices-heading"
+            className="text-sm font-semibold text-gray-800"
+          >
+            Manage Notices
+          </h2>
+          {!open && (
+            <button
+              type="button"
+              aria-expanded={false}
+              aria-controls="new-notice-form"
+              onClick={() => setOpen(true)}
+              className="secondary flex items-center gap-2"
+            >
+              <Wrench size={16} aria-hidden="true" /> New Notice
+            </button>
+          )}
+        </div>
+      )}
       {noticeRouteId ? (
         routeNotice ? (
           <NoticeDetails
             notice={routeNotice}
-            onBack={() => {
-              window.location.hash = "";
-            }}
-            onDelete={removeNotice}
-            onRename={saveNoticeName}
             onAddTender={saveTenderIdToNotice}
             onRemoveTender={removeTenderId}
             onSaveTenderResults={saveTenderResults}
@@ -279,15 +314,6 @@ export default function Notices() {
           <p className="text-xs text-gray-500">Loading notice...</p>
         ) : (
           <div className="space-y-2">
-            <button
-              type="button"
-              className="secondary flex items-center gap-1"
-              onClick={() => {
-                window.location.hash = "";
-              }}
-            >
-              <ArrowLeft size={14} /> Notices
-            </button>
             <p role="status" className="text-xs text-gray-500">
               Notice not found.
             </p>
@@ -297,7 +323,6 @@ export default function Notices() {
         <>
           <NewNoticeForm
             open={open}
-            onOpen={() => setOpen(true)}
             onClose={() => setOpen(false)}
             activeNotice={activeNotice}
             noticeName={noticeName}
@@ -315,7 +340,7 @@ export default function Notices() {
             onAddTenderField={() => setTenderIds((current) => [...current, ""])}
             onNewNotice={() => {
               setActiveNoticeId("");
-              setNoticeName("");
+              setNoticeName(defaultNoticeName());
               setTenderIds([""]);
             }}
             error={error}

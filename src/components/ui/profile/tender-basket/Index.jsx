@@ -15,7 +15,7 @@ function TenderIdRow({ id, busy, onSearch, onRemove }) {
   const [status, setStatus] = useState("pending");
   return (
     <li className="flex items-center gap-2 rounded-lg bg-gray-50 px-2 py-1.5">
-      <span className="min-w-0 flex-1 break-all text-sm text-gray-800">{id}</span>
+      <span className="min-w-0 flex-1 break-all text-sm text-gray-800">ID: {id}</span>
       
       <button type="button" disabled={busy}
         aria-label={`Search My Tenders for tender ${id}`} title="Search My Tenders"

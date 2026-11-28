@@ -1,8 +1,7 @@
-import { Plus, Wrench, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
 export default function NewNoticeForm({
   open,
-  onOpen,
   onClose,
   activeNotice,
   noticeName,
@@ -14,19 +13,9 @@ export default function NewNoticeForm({
   onAddTenderField,
   onNewNotice,
   error,
+  saving,
 }) {
-  if (!open)
-    return (
-      <button
-        type="button"
-        aria-expanded={false}
-        aria-controls="new-notice-form"
-        onClick={onOpen}
-        className="secondary flex w-full items-center justify-center gap-2"
-      >
-        <Wrench size={16} aria-hidden="true" /> New Notice
-      </button>
-    );
+  if (!open) return null;
 
   return (
     <section id="new-notice-form" aria-label="New notice" className="space-y-3">
@@ -42,21 +31,31 @@ export default function NewNoticeForm({
         </button>
       </div>
       {!activeNotice ? (
-        <label
-          className="block space-y-1 text-sm text-gray-700"
-          htmlFor="notice-name"
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onCreate();
+          }}
         >
-          <span>Notice name</span>
-          <input
-            id="notice-name"
-            maxLength={120}
-            value={noticeName}
-            onChange={(event) => onNoticeNameChange(event.target.value)}
-            onBlur={onCreate}
-            placeholder="Enter notice name"
-            className="default w-full"
-          />
-        </label>
+          <label
+            className="block space-y-1 text-sm text-gray-700"
+            htmlFor="notice-name"
+          >
+            <span>Notice name</span>
+            <input
+              id="notice-name"
+              maxLength={120}
+              value={noticeName}
+              onChange={(event) => onNoticeNameChange(event.target.value)}
+              placeholder="Enter notice name"
+              className="default w-full"
+            />
+          </label>
+          <button type="submit" className="default w-full" disabled={saving}>
+            {saving ? "Creating..." : "Create Notice"}
+          </button>
+        </form>
       ) : (
         <>
           <p className="text-sm font-medium text-gray-700">
