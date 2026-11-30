@@ -282,7 +282,7 @@ function createTableHtml(rows) {
   <h1>Tender Results</h1>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>S. No.</th><th>Tender/Proposal ID</th><th>Procurement Nature, Title</th><th>Ministry, Division, Organization, PE</th><th>Type, Method</th><th>Publishing Date, Closing Date</th><th>Financial Details</th></tr></thead>
+      <thead><tr><th>S. No.</th><th>Tender/Proposal ID</th><th>Procurement Nature, <br>Title</th><th>Ministry, Division, <br>Organization, PE</th><th>Type,<br>Method</th><th>Publishing Date, <br>Closing Date</th><th>Financial Details</th></tr></thead>
       <tbody>${htmlRows}</tbody>
     </table>
   </div>
@@ -583,18 +583,11 @@ export default function BuildTableButton({
               <th className="w-12 px-2 py-1.5 font-medium">S. No.</th>
               <th className="w-32 px-2 py-1.5 font-medium whitespace-nowrap">Tender/Proposal ID</th>
               <th className="w-60 px-2 py-1.5 font-medium">
-                Procurement Nature,
-                <br/>Title
+                Procurement Nature, <br/>Title
               </th>
-              <th className="w-48 px-2 py-1.5 font-medium">
-                Ministry, Division,
-                <br/>Organization, PE
-              </th>
-              <th className="w-32 px-2 py-1.5 font-medium">Type, Method</th>
-              <th className="w-40 px-2 py-1.5 font-medium">
-                Publishing Date,
-                <br /> Closing Date
-              </th>
+              <th className="w-48 px-2 py-1.5 font-medium">Ministry, Division, <br/>Organization, PE</th>
+              <th className="w-32 px-2 py-1.5 font-medium">Type, <br/>Method</th>
+              <th className="w-40 px-2 py-1.5 font-medium">Publishing Date, <br /> Closing Date</th>
               <th className="w-48 px-2 py-1.5 font-medium">Financial Details</th>
             </tr>
           </thead>
