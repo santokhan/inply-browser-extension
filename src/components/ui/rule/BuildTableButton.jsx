@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Table } from "lucide-react";
+import { Download, FileText, Table } from "lucide-react";
 import { toast } from "react-toastify";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db, tenantAuth } from "../../../firebase/config";
@@ -235,12 +235,81 @@ function initialTable(tenderIds, savedDataByTender = {}) {
   };
 }
 
+function createTableHtml(rows) {
+  const escapeHtml = (value) => String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+  const dash = "—";
+  const htmlRows = rows.map((row, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHtml(row.tenderID)}</td>
+        <td><strong>${escapeHtml(row.procurementNature)}</strong>${row.title ? `<br>${escapeHtml(row.title)}` : ""}</td>
+        <td>${[row.ministry, row.division, row.organization, row.pe].map(escapeHtml).filter(Boolean).join("<br>")}</td>
+        <td>${[row.procurementType, row.procurementMethod].map(escapeHtml).filter(Boolean).join("<br>")}</td>
+        <td>${[row.publishingDate, row.closingDate].map(escapeHtml).filter(Boolean).join("<br>")}</td>
+        <td><strong>Price:</strong> ${escapeHtml(row.price ?? dash)}<br><strong>Security:</strong> ${escapeHtml(row.security || dash)}<br><strong>Credit:</strong> ${escapeHtml(row.credit || dash)}<br><strong>EST:</strong> ${escapeHtml(row.estimatedCost || dash)}</td>
+      </tr>`).join("");
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tender Results</title>
+  <style>
+    :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #1f2937; }
+    body { margin: 24px; }
+    h1 { font-size: 20px; margin: 0 0 16px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th:nth-child(1), td:nth-child(1) { width: 5%; }
+    th:nth-child(2), td:nth-child(2) { width: 12%; }
+    th:nth-child(3), td:nth-child(3) { width: 22%; }
+    th:nth-child(4), td:nth-child(4) { width: 22%; }
+    th:nth-child(5), td:nth-child(5) { width: 12%; }
+    th:nth-child(6), td:nth-child(6) { width: 13%; }
+    th:nth-child(7), td:nth-child(7) { width: 14%; }
+    th { background: #f3f4f6; color: #374151; font-weight: 600; }
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    @media print { body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <h1>Tender Results</h1>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>S. No.</th><th>Tender/Proposal ID</th><th>Procurement Nature, Title</th><th>Ministry, Division, Organization, PE</th><th>Type, Method</th><th>Publishing Date, Closing Date</th><th>Financial Details</th></tr></thead>
+      <tbody>${htmlRows}</tbody>
+    </table>
+  </div>
+</body>
+</html>`;
+  return html;
+}
+
+function downloadTableHtml(rows) {
+  const html = createTableHtml(rows);
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tender-results.html";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export default function BuildTableButton({
   tenderIds = [],
   savedDataByTender,
   collectRequest,
   onCollectComplete,
   onSave,
+  onCopyForDocuments,
+  onDownloadWord,
   showBuildButton = true,
 }) {
   const { recordCustomerLogin } = useCustomerSession();
@@ -507,18 +576,19 @@ export default function BuildTableButton({
           {building ? buildStage || "Building..." : "Build Table"}
         </button>
       )}
-
       <div className="overflow-x-auto rounded border border-gray-200">
         <table className="w-full min-w-300 text-left text-xs text-gray-600">
           <thead className="bg-gray-50 text-gray-700">
             <tr>
               <th className="w-12 px-2 py-1.5 font-medium">S. No.</th>
-              <th className="w-32 px-2 py-1.5 font-medium">Tender/Proposal ID</th>
-              <th className="px-2 py-1.5 font-medium">
-                Procurement Nature, Title
+              <th className="w-32 px-2 py-1.5 font-medium whitespace-nowrap">Tender/Proposal ID</th>
+              <th className="w-60 px-2 py-1.5 font-medium">
+                Procurement Nature,
+                <br/>Title
               </th>
-              <th className="px-2 py-1.5 font-medium">
-                Ministry, Division, Organization, PE
+              <th className="w-48 px-2 py-1.5 font-medium">
+                Ministry, Division,
+                <br/>Organization, PE
               </th>
               <th className="w-32 px-2 py-1.5 font-medium">Type, Method</th>
               <th className="w-40 px-2 py-1.5 font-medium">
@@ -579,6 +649,32 @@ export default function BuildTableButton({
             )}
           </tbody>
         </table>
+      </div>
+      <div className="flex w-full flex-nowrap gap-2">
+        <button
+          type="button"
+          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
+          onClick={() => downloadTableHtml(table.rows)}
+          disabled={!table.rows.length}
+        >
+          <Download size={16} aria-hidden="true" /> HTML
+        </button>
+        <button
+          type="button"
+          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
+          onClick={onCopyForDocuments}
+          disabled={!table.rows.length}
+        >
+          Copy for Docs
+        </button>
+        <button
+          type="button"
+          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
+          onClick={onDownloadWord}
+          disabled={!table.rows.length}
+        >
+          <FileText size={16} aria-hidden="true" /> Word
+        </button>
       </div>
     </div>
   );

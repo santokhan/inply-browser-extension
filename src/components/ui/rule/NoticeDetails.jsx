@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Copy, FileDown, Sparkles, Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import BuildTableButton from "./BuildTableButton";
 
@@ -22,19 +22,6 @@ export default function NoticeDetails({
     ),
     [tenders],
   );
-  const hasPricedRow = tenders.some(([, details]) => {
-    const saved = details?.collectedData ?? details ?? {};
-    const rows = Array.isArray(saved.rows)
-      ? saved.rows
-      : saved.rows
-        ? Object.values(saved.rows)
-        : [saved];
-    return rows.some((row) => {
-      const price = row?.price;
-      return price !== null && price !== undefined && String(price).trim() !== "";
-    });
-  });
-
   async function downloadNotice() {
     const tenderFields = [
       ["Tender ID", "tenderID"],
@@ -282,28 +269,14 @@ export default function NoticeDetails({
         onSave={(tenderId, data) =>
           onSaveTenderResults(notice.id, tenderId, data)
         }
+        onCopyForDocuments={copyNoticeForWord}
+        onDownloadWord={downloadNotice}
         showBuildButton={false}
       />
-      <button
-        type="button"
-        className="secondary flex w-full items-center justify-center gap-2"
-        onClick={copyNoticeForWord}
-      >
-        <Copy size={16} aria-hidden="true" /> Copy for Word or Google Docs
-      </button>
       {copyStatus && (
         <p role="status" className="text-xs text-gray-600">
           {copyStatus}
         </p>
-      )}
-      {hasPricedRow && (
-        <button
-          type="button"
-          className="secondary flex w-full items-center justify-center gap-2"
-          onClick={downloadNotice}
-        >
-          <FileDown size={16} aria-hidden="true" /> Download Word Document
-        </button>
       )}
     </section>
   );
