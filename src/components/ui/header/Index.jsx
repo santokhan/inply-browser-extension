@@ -37,6 +37,19 @@ const Header = () => {
 
                 <div className="ml-auto flex items-center gap-1">
                     <a
+                        href="https://drive.google.com/drive/folders/1tvWEgy3-Sl8Yz8Gi7NEA3GOL-GXHzL24?usp=sharing"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Download the free Windows desktop application"
+                        title="Download the free Windows desktop application"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                    >
+                        <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+                            <path fill="currentColor" d="M2 5.1 10.2 4v7.7H2V5.1Zm9.2-1.2L22 2.5v9.2H11.2V3.9ZM2 12.8h8.2v7.7L2 19.4v-6.6Zm9.2 0H22v9.2l-10.8-1.5v-7.7Z" />
+                        </svg>
+                        <span>Windows</span>
+                    </a>
+                    <a
                         href="https://facebook.com/SantoKhan1999"
                         target="_blank"
                         rel="noopener noreferrer"
