@@ -17,6 +17,7 @@ function LoggedInCustomer({ customer }) {
         <div className="flex items-center gap-3 px-3">
           <TabsList className="min-w-0 flex-1">
             <TabsTrigger value="ltm">LTM Form</TabsTrigger>
+            <TabsTrigger value="notice">Notice</TabsTrigger>
             {import.meta.env.DEV && (
               <TabsTrigger value="test">Test</TabsTrigger>
             )}
@@ -28,6 +29,9 @@ function LoggedInCustomer({ customer }) {
 
         <TabsContent value="ltm">
           <LtmForm />
+        </TabsContent>
+        <TabsContent value="notice">
+          <NoticePreparationSection />
         </TabsContent>
         {import.meta.env.DEV && (
           <TabsContent value="test">
@@ -73,7 +77,6 @@ export default function CustomersSection() {
         ) : (
           <CustomerAccounts />
         )}
-        <NoticePreparationSection />
       </section>
     </>
   );
