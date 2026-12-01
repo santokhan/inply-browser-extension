@@ -3,7 +3,7 @@ import { getActiveTabSafe } from "../../../../utils/chrome";
 import { toast } from "react-toastify";
 import PageActionButton from "./PageActionButton";
 
-async function decryptInPage() {
+export async function decryptInPage() {
   const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
   const isVisible = (element) => {
     for (let current = element; current; current = current.parentElement) {

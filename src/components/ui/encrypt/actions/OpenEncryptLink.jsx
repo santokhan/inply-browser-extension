@@ -6,7 +6,7 @@ import PageActionButton from "./PageActionButton";
 
 const PENDING_SIGN_ENCRYPT_SAVE_KEY = "pendingSignEncryptSave";
 
-function openPageLinkInPage(linkText) {
+export function openPageLinkInPage(linkText) {
   const anchor = [...document.querySelectorAll("a")].find((candidate) =>
     candidate instanceof HTMLAnchorElement && candidate.href && candidate.textContent.trim() === linkText
   );
