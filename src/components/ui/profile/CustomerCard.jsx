@@ -16,7 +16,7 @@ export default function CustomerCard({ customer, active = false, copiedField, lo
   ];
 
   return (
-    <li className="rounded-lg border border-gray-200 p-2">
+    <li className="rounded-xl bg-white shadow p-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-0.5 text-sm">
           {active && (
