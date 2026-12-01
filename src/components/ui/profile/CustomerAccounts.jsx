@@ -10,12 +10,13 @@ import {
   serverTimestamp,
   updateDoc,
 } from "firebase/firestore";
-import { Eye, EyeOff, LogIn, Pencil, Plus, RotateCw, Search, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Plus, RotateCw, Search, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { twMerge } from "tailwind-merge";
 import { tenantAuth, db } from "../../../firebase/config";
 import { CUSTOMER_LOGIN_ACTION } from "../../../utils/customerLogin";
 import useCustomerSession from "../../../hooks/useCustomerSession";
+import CustomerCard from "./CustomerCard";
 
 const EMPTY_CUSTOMER = {
   email: "",
@@ -248,7 +249,7 @@ export default function CustomerAccounts() {
     }
   }
 
-  if (loading) return <div className="p-3 text-sm text-gray-500">Loading customers…</div>;
+  if (loading) return <div className="p-3 text-sm text-gray-500">Loading customers...</div>;
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredCustomers = customers.filter((item) =>
@@ -322,62 +323,24 @@ export default function CustomerAccounts() {
           ) : (
             <ul className="space-y-2">
               {visibleCustomers.map((item) => (
-                <li key={item.id} className="rounded-lg border border-gray-200 p-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 space-y-0.5 text-sm">
-                      {currentCustomer?.email && item.email?.trim().toLowerCase() === currentCustomer.email.trim().toLowerCase() && (
-                        <span className="mb-1 inline-block rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Active in extension</span>
-                      )}
-                      {[
-                        ["email", item.email || "", "break-all text-gray-800"],
-                        ["password", "********", "text-gray-500"],
-                        ["businessName", item.businessName || "", "break-words text-gray-800"],
-                        ["registeredAddress", item.registeredAddress || "", "whitespace-pre-wrap break-words text-gray-600"],
-                        ...(item.bankName ? [["bankName", item.bankName, "break-words text-gray-600"]] : []),
-                        ...(item.branchName ? [["branchName", item.branchName, "break-words text-gray-600"]] : []),
-                      ].map(([field, displayedValue, style]) => {
-                        const copiedKey = `${item.id}:${field}`;
-                        const value = field === "password" ? item.password || "" : displayedValue;
-                        return (
-                          <button
-                            key={field}
-                            type="button"
-                            title={copiedField === copiedKey ? "Copied" : "Click to copy"}
-                            aria-label={`Copy ${field === "businessName" ? "name" : field === "registeredAddress" ? "address" : field === "bankName" ? "bank name" : field === "branchName" ? "branch name" : field} for ${item.email}`}
-                            onClick={() => copyField(item, field, value)}
-                            className={twMerge("relative block w-full cursor-pointer rounded px-1 text-left transition-colors hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400", style)}
-                          >
-                            {displayedValue}
-                            {copiedField === copiedKey && (
-                              <span role="status" className="absolute left-full top-0 z-10 ml-2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-[10px] font-medium text-white shadow">
-                                Copied
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="flex shrink-0 flex-col items-stretch gap-1">
-                      <button type="button" aria-label="Edit customer" title="Edit" onClick={() => startEdit(item)} className="secondary flex h-9 w-9 items-center justify-center p-1!"><Pencil size={16} className="shrink-0" /></button>
-                      <button type="button" aria-label="Delete customer" title="Delete" onClick={() => removeCustomer(item)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-red-700 danger-gradient bg-red-600 p-1 text-white shadow-sm transition-colors hover:border-red-800 hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"><Trash2 size={16} /></button>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => loginCustomer(item)}
-                    disabled={loggingInId !== null || !item.email || !item.password}
-                    aria-label={`Log in to eProcure as ${item.email}`}
-                    className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg brand-gradient bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary-600"
-                  >
-                    <LogIn size={14} /> {loggingInId === item.id ? "Opening eProcure…" : "Login"}
-                  </button>
-                </li>
+                <CustomerCard
+                  key={item.id}
+                  customer={item}
+                  active={!!currentCustomer?.email && item.email?.trim().toLowerCase() === currentCustomer.email.trim().toLowerCase()}
+                  copiedField={copiedField}
+                  loggingIn={loggingInId === item.id}
+                  loginDisabled={loggingInId !== null || !item.email || !item.password}
+                  onCopy={copyField}
+                  onEdit={startEdit}
+                  onDelete={removeCustomer}
+                  onLogin={loginCustomer}
+                />
               ))}
             </ul>
           )}
           {pageCount > 1 && (
             <nav aria-label="Customer pages" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
-              <p role="status">{pageStart + 1}–{Math.min(pageStart + CUSTOMERS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length}</p>
+              <p role="status">{pageStart + 1}-{Math.min(pageStart + CUSTOMERS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length}</p>
               <div className="flex items-center gap-2">
                 <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="secondary disabled:opacity-50">Previous</button>
                 <span>Page {currentPage} of {pageCount}</span>
@@ -435,7 +398,7 @@ export default function CustomerAccounts() {
         </>}
 
         <button type="submit" disabled={saving} className="default w-full">
-          {saving ? "Saving…" : editingId ? "Save changes" : "Add customer"}
+          {saving ? "Saving..." : editingId ? "Save changes" : "Add customer"}
         </button>
       </form>}
       {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
