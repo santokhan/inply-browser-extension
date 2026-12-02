@@ -125,7 +125,7 @@ export default function Encrypt() {
           </div>
           <SignEncryptSave pageReady={pageReady} />
           {isEncryptAction ? (
-            <DecryptEncryptSave pageReady={pageReady} />
+            import.meta.env.DEV && <DecryptEncryptSave pageReady={pageReady} />
           ) : (
             <OpenEncryptLink className="w-full" pageReady={pageReady} />
           )}
