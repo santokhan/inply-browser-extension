@@ -7,12 +7,18 @@ import PageActionButton from "./PageActionButton";
 const PENDING_SIGN_ENCRYPT_SAVE_KEY = "pendingSignEncryptSave";
 
 export function openPageLinkInPage(linkText) {
-  const anchor = [...document.querySelectorAll("a")].find((candidate) =>
-    candidate instanceof HTMLAnchorElement && candidate.href && candidate.textContent.trim() === linkText
+  const anchor = [...document.querySelectorAll("a")].find(
+    (candidate) =>
+      candidate instanceof HTMLAnchorElement &&
+      candidate.href &&
+      candidate.textContent.trim() === linkText,
   );
 
   if (!anchor) {
-    return { ok: false, message: `No ${linkText} link was found on this page.` };
+    return {
+      ok: false,
+      message: `No ${linkText} link was found on this page.`,
+    };
   }
 
   anchor.target = "_self";
@@ -29,7 +35,13 @@ async function openPageLink(tabId, linkText) {
   return result?.result;
 }
 
-export default function OpenEncryptLink({ className = "", pageReady = false, linkText = "Encrypt", buttonLabel = "Open Encrypt", queueWorkflow = true }) {
+export default function OpenEncryptLink({
+  className = "",
+  pageReady = false,
+  linkText = "Encrypt",
+  buttonLabel = "Open Encrypt",
+  queueWorkflow = true,
+}) {
   const [opening, setOpening] = useState(false);
   const hoverCooldown = useRef(false);
 
@@ -53,11 +65,17 @@ export default function OpenEncryptLink({ className = "", pageReady = false, lin
       }
       const result = await openPageLink(tab.id, linkText);
       if (!result?.ok) {
-        if (queueWorkflow) await chrome.storage.local.remove(PENDING_SIGN_ENCRYPT_SAVE_KEY);
-        toast.info(result?.message || `No ${linkText} link was found on this page.`);
+        if (queueWorkflow)
+          await chrome.storage.local.remove(PENDING_SIGN_ENCRYPT_SAVE_KEY);
+        toast.info(
+          result?.message || `No ${linkText} link was found on this page.`,
+        );
       }
     } catch (error) {
-      if (queueWorkflow) await chrome.storage.local.remove(PENDING_SIGN_ENCRYPT_SAVE_KEY).catch(() => {});
+      if (queueWorkflow)
+        await chrome.storage.local
+          .remove(PENDING_SIGN_ENCRYPT_SAVE_KEY)
+          .catch(() => {});
       console.error(error);
       toast.info("This page cannot be controlled by the extension.");
     } finally {
@@ -69,7 +87,12 @@ export default function OpenEncryptLink({ className = "", pageReady = false, lin
   }
 
   return (
-    <PageActionButton pageReady={pageReady} className={twMerge("default grow", className)} onClick={handleOpenEncryptLink} disabled={opening}>
+    <PageActionButton
+      pageReady={pageReady}
+      className={twMerge("default grow", className)}
+      onClick={handleOpenEncryptLink}
+      disabled={opening}
+    >
       {opening ? "Opening..." : buttonLabel}
     </PageActionButton>
   );

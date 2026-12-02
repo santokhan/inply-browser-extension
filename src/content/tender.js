@@ -97,9 +97,10 @@ export function searchTender(tenderId, expectedOrigin) {
 
 // Passed directly to executeScript after the search page finishes loading.
 export function openTenderDashboard() {
-  const dashboardLink = document.querySelector(
-    'table tbody tr td a[title="Dashboard"]'
-  );
+  const dashboardLink =
+    document.querySelector('table tbody tr td a[title="Dashboard"]') ||
+    document.querySelector('a[title="Dashboard"], a[href*="Dashboard.jsp"]') ||
+    document.querySelector('img[alt="Dashboard"], img[title="Dashboard"]')?.closest("a");
   if (dashboardLink) {
     dashboardLink.click();
     return { ok: true };
@@ -118,6 +119,21 @@ export function openTenderPreparation() {
     console.log("Tender Preparation link not found.");
     return { ok: false, message: "Tender Preparation link not found." };
   }
+}
+
+export function openTenderDeclaration() {
+  const link = document.querySelector('a#hrfDeclaration[href*="LotPckDocs.jsp"]');
+  if (!link) return { ok: false, message: "Tender Docs. link not found." };
+  link.click();
+  return { ok: true };
+}
+
+export function acceptTenderDeclaration() {
+  const control = [...document.querySelectorAll('button, input[type="submit"], input[type="button"], a')]
+    .find((element) => (element.innerText || element.value || "").trim().replace(/\s+/g, " ").toLowerCase() === "i agree");
+  if (!control) return { ok: false, message: '"I agree" button not found on tender documents.' };
+  control.click();
+  return { ok: true };
 }
 
 export function openFirstFillLink() {

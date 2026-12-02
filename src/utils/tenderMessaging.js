@@ -1,6 +1,6 @@
 import { SITE_ORIGIN } from "../config/site.js";
 import { normalizeTenderId } from "./tenderBasket.js";
-import { openFirstFillLink, openTenderDashboard, openTenderPreparation, tenderPageAction } from "../content/tender.js";
+import { acceptTenderDeclaration, openTenderDeclaration, openFirstFillLink, openTenderDashboard, openTenderPreparation, tenderPageAction } from "../content/tender.js";
 import { detectFormType } from "../content/detectFormType.js";
 import { ltmTenderForms } from "../data/ltmTenderForms.js";
 import { sendLtmMessage } from "./ltmMessaging.js";
@@ -157,4 +157,65 @@ export async function searchMyTender(tabId, tenderId, ltmForms = ltmTenderForms.
     await new Promise((resolve) => setTimeout(resolve, 200));
   } while (Date.now() < deadline);
   throw new Error("My Tenders took too long to load its search controls. Please try again.");
+}
+
+export async function enrollTender(tabId, tenderId) {
+  const deadline = Date.now() + 30000;
+  const message = { action: "searchTender", tenderId: normalizeTenderId(tenderId), expectedOrigin: SITE_ORIGIN };
+  let searchStarted = false;
+  while (Date.now() < deadline && !searchStarted) {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.url && new URL(tab.url).origin !== SITE_ORIGIN) throw new Error("The tender page left eProcure.");
+    if (tab.status === "complete") {
+      try {
+        const searched = await sendTenderMessage(tabId, message);
+        if (!searched?.ok && !searched?.retryable) return searched;
+        searchStarted = Boolean(searched?.ok);
+      } catch (error) {
+        if (!/frame.*removed|document.*unloaded|message port closed|message channel closed/i.test(error.message)) throw error;
+      }
+    }
+    if (!searchStarted) await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  if (!searchStarted) return { ok: false, message: "My Tenders took too long to load its search controls. Please try again." };
+  const run = async (func) => {
+    try {
+      return (await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func, args: [] }))[0]?.result;
+    } catch (error) {
+      // The page may navigate while the script is injected; retry on the next tick.
+      if (/frame.*removed|document.*unloaded|cannot access|no frame/i.test(error.message)) return null;
+      throw error;
+    }
+  };
+  // Search results, the dashboard and the docs page load one after another;
+  // keep retrying each click until its link appears or the deadline passes.
+  const steps = [openTenderDashboard, openTenderDeclaration];
+  let step = 0;
+  let lastResult = null;
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  while (Date.now() < deadline) {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab.url && new URL(tab.url).origin !== SITE_ORIGIN) throw new Error("The tender page left eProcure.");
+    if (tab.status === "complete") {
+      if (new URL(tab.url).pathname.endsWith("/LotPckDocs.jsp")) {
+        const accepted = await run(acceptTenderDeclaration);
+        if (accepted?.ok) return { ok: true, message: `Tender ${normalizeTenderId(tenderId)} enrollment completed.` };
+        lastResult = accepted;
+      } else if (step < steps.length) {
+        const result = await run(steps[step]);
+        if (result?.ok) {
+          step += 1;
+          lastResult = null;
+          // Give the click time to start navigation before checking load state.
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          continue;
+        }
+        lastResult = result;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return lastResult?.message
+    ? { ok: false, message: lastResult.message }
+    : { ok: false, message: "Tender enrollment page took too long to load." };
 }

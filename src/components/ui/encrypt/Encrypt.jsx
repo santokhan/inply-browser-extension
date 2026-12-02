@@ -127,16 +127,7 @@ export default function Encrypt() {
           {isEncryptAction ? (
             <DecryptEncryptSave pageReady={pageReady} />
           ) : (
-            <div className="flex gap-2">
-              <OpenEncryptLink className="flex-1" pageReady={pageReady} />
-              <OpenEncryptLink
-                className="flex-1"
-                pageReady={pageReady}
-                linkText="Tender Enrollment"
-                buttonLabel="Tender Enrollment"
-                queueWorkflow={false}
-              />
-            </div>
+            <OpenEncryptLink className="w-full" pageReady={pageReady} />
           )}
         </section>
       }
