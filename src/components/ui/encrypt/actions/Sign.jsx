@@ -1,66 +1,14 @@
 import { useRef, useState } from "react";
 import { getActiveTabSafe } from "../../../../utils/chrome";
 import { toast } from "react-toastify";
+import PageActionButton from "./PageActionButton";
+
+import { sendSignAndVerifyMessage } from "../../../../utils/pageActionMessaging.js";
+export { sendSignAndVerifyMessage } from "../../../../utils/pageActionMessaging.js";
 
 const ENCRYPT_PASSWORD_KEY = "encryptPassword";
 
-async function signAndVerifyInPage(password) {
-  const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-  const isVisible = (element) => {
-    const style = window.getComputedStyle(element);
-    return style.display !== "none" && style.visibility !== "hidden";
-  };
-  const signButton = [...document.querySelectorAll(`#sign, input[name="sign"], button, input[type="button"], input[type="submit"], [role="button"]`)].find((element) => {
-    const label = (element.innerText || element.value || element.getAttribute("aria-label") || "").trim().toLowerCase();
-    return (element.id === "sign" || element.name === "sign" || label === "sign") && !element.disabled && isVisible(element);
-  });
-
-  if (!signButton) {
-    return { ok: false, verified: false, message: "No Sign button was found on this page." };
-  }
-
-  signButton.scrollIntoView({ block: "center", behavior: "smooth" });
-  signButton.click();
-
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    const input = document.querySelector('#myPanelDiv input#password, #myPanelDiv input[name="password"]' );
-    if (input && isVisible(input)) {
-      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
-      if (setter) setter.call(input, password);
-      else input.value = password;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-
-      const verifyButton = [...document.querySelectorAll(`#myPanelDiv button, #myPanelDiv input[type="button"], #myPanelDiv input[type="submit"]`)].find((element) => {
-        const label = (element.innerText || element.value || "").trim().toLowerCase();
-        return label === "verify password" && !element.disabled && isVisible(element);
-      });
-      if (verifyButton) {
-        verifyButton.click();
-        return { ok: true, verified: true, count: 1 };
-      }
-    }
-    await wait(250);
-  }
-
-  return { ok: true, verified: false, count: 1, message: "Sign clicked, but the password dialog was not ready." };
-}
-
-export async function sendSignMessage(tabId, password) {
-  try {
-    return await chrome.tabs.sendMessage(tabId, { action: "signAndVerify" });
-  } catch (error) {
-    if (!String(error?.message || error).includes("Receiving end does not exist")) throw error;
-    const [result] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: signAndVerifyInPage,
-      args: [password],
-    });
-    return result?.result;
-  }
-}
-
-export default function Sign() {
+export default function SignAndVerifyAction({ pageReady = false }) {
   const [signing, setSigning] = useState(false);
   const hoverCooldown = useRef(false);
 
@@ -83,7 +31,7 @@ export default function Sign() {
     hoverCooldown.current = true;
     try {
       setSigning(true);
-      const result = await sendSignMessage(tab.id, password);
+      const result = await sendSignAndVerifyMessage(tab.id, password);
       console.log("[Sign] Response from page:", result);
       if (!result?.ok) {
         toast.info(result?.message || "No Sign button was found.");
@@ -107,8 +55,8 @@ export default function Sign() {
   }
 
   return (
-    <button type="button" className="default grow" onClick={handleSign} disabled={signing}>
+    <PageActionButton pageReady={pageReady} className="default grow" onClick={handleSign} disabled={signing}>
       {signing ? "Signing..." : "Sign"}
-    </button>
+    </PageActionButton>
   );
 }

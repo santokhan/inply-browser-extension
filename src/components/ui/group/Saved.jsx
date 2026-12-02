@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useRules } from "../../../hooks/useRules";
 import { useGroups } from "../../../hooks/useGroups";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { toast } from "react-toastify";
 
 function EditGroupForm({ initialValue, onCancel, onSave }) {
     const [value, setValue] = useState(initialValue);
@@ -26,14 +28,14 @@ function EditGroupForm({ initialValue, onCancel, onSave }) {
             <button
                 type="button"
                 onClick={onCancel}
-                className="text-xs px-2 py-1 bg-gray-100 rounded"
+                className="text-xs px-2 py-1 secondary-gradient bg-neutral-900 text-white rounded"
             >Cancel</button>
         </form>
     );
 }
 
 export default function SavedGroups() {
-    const { groups, editGroup, deleteGroup } = useGroups();
+    const { groups, editGroup, deleteGroup, moveGroup } = useGroups();
     const { rules } = useRules();
 
     const [editingId, setEditingId] = useState(null);
@@ -46,11 +48,19 @@ export default function SavedGroups() {
                 </div>
             )}
 
-            {groups.map(group => (
+            {groups.map((group, index) => (
                 <div
                     key={group.id}
                     className="flex items-center gap-2 bg-white p-3 rounded-md shadow-sm"
                 >
+                    <div className="flex flex-col">
+                        <button type="button" onClick={() => moveGroup(group.id, "up")} disabled={index === 0} aria-label={`Move ${group.name} up`} className="text-gray-400 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">
+                            <ArrowUp size={14} />
+                        </button>
+                        <button type="button" onClick={() => moveGroup(group.id, "down")} disabled={index === groups.length - 1} aria-label={`Move ${group.name} down`} className="text-gray-400 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed">
+                            <ArrowDown size={14} />
+                        </button>
+                    </div>
                     {editingId === group.id ? (
                         <EditGroupForm
                             initialValue={group.name}
@@ -68,20 +78,20 @@ export default function SavedGroups() {
 
                             <button
                                 onClick={() => setEditingId(group.id)}
-                                className="text-xs px-2 py-1 bg-gray-100 rounded hover:bg-gray-200"
+                                className="text-xs px-2 py-1 secondary-gradient bg-neutral-900 text-white rounded hover:bg-gray-200"
                             >Edit</button>
                         </>
                     )}
 
                     <button
                         onClick={() => {
-                            if (rules?.some(r => r.groupId == group.id)) {
-                                alert("Cannot delete group with rules");
+                            if (rules?.some((rule) => String(rule.groupId ?? rule.group?.id) === String(group.id))) {
+                                toast.info("Rules exist in this group.");
                                 return;
                             }
                             deleteGroup(group.id);
                         }}
-                        className="text-xs px-2 py-1 bg-red-50 text-red-600 rounded hover:bg-red-100"
+                        className="text-xs px-2 py-1 danger-gradient bg-red-600 text-white rounded hover:bg-red-700"
                     >Delete</button>
                 </div>
             ))}

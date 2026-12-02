@@ -1,46 +1,12 @@
 import { useRef, useState } from "react";
 import { getActiveTabSafe } from "../../../../utils/chrome";
 import { toast } from "react-toastify";
+import PageActionButton from "./PageActionButton";
 
-async function clickSaveInPage() {
-  const isVisible = (element) => {
-    const style = window.getComputedStyle(element);
-    return style.display !== "none" && style.visibility !== "hidden";
-  };
+import { sendSaveMessage } from "../../../../utils/pageActionMessaging.js";
+export { sendSaveMessage } from "../../../../utils/pageActionMessaging.js";
 
-  const button = [...document.querySelectorAll('#save, input[name="save"], button, input[type="submit"], input[type="button"], [role="button"]')].find((element) => {
-    const label = (element.innerText || element.value || element.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().toLowerCase();
-    return (element.id === "save" || element.name === "save" || label === "save")
-      && !element.disabled
-      && isVisible(element);
-  });
-
-  if (!button) {
-    return { ok: false, count: 0, message: "No Save button was found on this page." };
-  }
-
-  button.scrollIntoView({ block: "center", behavior: "smooth" });
-  button.click();
-  return { ok: true, count: 1 };
-}
-
-export async function sendSaveMessage(tabId) {
-  try {
-    return await chrome.tabs.sendMessage(tabId, { action: "save" });
-  } catch (error) {
-    if (!String(error?.message || error).includes("Receiving end does not exist")) {
-      throw error;
-    }
-
-    const [result] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: clickSaveInPage,
-    });
-    return result?.result;
-  }
-}
-
-export default function SaveEcrypted() {
+export default function SaveEcrypted({ pageReady = false }) {
   const [saving, setSaving] = useState(false);
   const hoverCooldown = useRef(false);
 
@@ -78,8 +44,8 @@ export default function SaveEcrypted() {
   }
 
   return (
-    <button type="button" className="default grow" onClick={handleSave} disabled={saving}>
+    <PageActionButton pageReady={pageReady} className="default grow" onClick={handleSave} disabled={saving}>
       {saving ? "Saving..." : "Save"}
-    </button>
+    </PageActionButton>
   );
 }

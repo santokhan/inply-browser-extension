@@ -2,15 +2,46 @@ import { useRef, useState } from "react";
 import { getActiveTabSafe } from "../../../../utils/chrome";
 import { twMerge } from "tailwind-merge";
 import { toast } from "react-toastify";
+import PageActionButton from "./PageActionButton";
 
-async function openEncryptLink(tabId) {
-  return chrome.runtime.sendMessage({
-    action: "duplicateAndClickEncryptLinks",
-    tabId,
-  });
+const PENDING_SIGN_ENCRYPT_SAVE_KEY = "pendingSignEncryptSave";
+
+export function openPageLinkInPage(linkText) {
+  const anchor = [...document.querySelectorAll("a")].find(
+    (candidate) =>
+      candidate instanceof HTMLAnchorElement &&
+      candidate.href &&
+      candidate.textContent.trim() === linkText,
+  );
+
+  if (!anchor) {
+    return {
+      ok: false,
+      message: `No ${linkText} link was found on this page.`,
+    };
+  }
+
+  anchor.target = "_self";
+  anchor.click();
+  return { ok: true };
 }
 
-export default function OpenEncryptLink({ className = "" }) {
+async function openPageLink(tabId, linkText) {
+  const [result] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: openPageLinkInPage,
+    args: [linkText],
+  });
+  return result?.result;
+}
+
+export default function OpenEncryptLink({
+  className = "",
+  pageReady = false,
+  linkText = "Encrypt",
+  buttonLabel = "Open Encrypt",
+  queueWorkflow = true,
+}) {
   const [opening, setOpening] = useState(false);
   const hoverCooldown = useRef(false);
 
@@ -20,20 +51,33 @@ export default function OpenEncryptLink({ className = "" }) {
 
     const tab = await getActiveTabSafe();
     if (!tab?.id) {
-      toast.info("Open the tender preparation page before using Encrypt.");
+      toast.info(`Open the tender preparation page before using ${linkText}.`);
       hoverCooldown.current = false;
       return;
     }
 
     try {
       setOpening(true);
-      const result = await openEncryptLink(tab.id);
+      if (queueWorkflow) {
+        await chrome.storage.local.set({
+          [PENDING_SIGN_ENCRYPT_SAVE_KEY]: { createdAt: Date.now() },
+        });
+      }
+      const result = await openPageLink(tab.id, linkText);
       if (!result?.ok) {
-        toast.info(result?.message || "No Encrypt links were found on this page.");
+        if (queueWorkflow)
+          await chrome.storage.local.remove(PENDING_SIGN_ENCRYPT_SAVE_KEY);
+        toast.info(
+          result?.message || `No ${linkText} link was found on this page.`,
+        );
       }
     } catch (error) {
+      if (queueWorkflow)
+        await chrome.storage.local
+          .remove(PENDING_SIGN_ENCRYPT_SAVE_KEY)
+          .catch(() => {});
       console.error(error);
-      toast.info(`Open Encrypt failed: ${error?.message || "unknown extension error"}`);
+      toast.info("This page cannot be controlled by the extension.");
     } finally {
       setOpening(false);
       window.setTimeout(() => {
@@ -43,8 +87,13 @@ export default function OpenEncryptLink({ className = "" }) {
   }
 
   return (
-    <button type="button" className={twMerge("default grow", className)} onClick={handleOpenEncryptLink} disabled={opening}>
-      {opening ? "Opening..." : "Open Encrypt"}
-    </button>
+    <PageActionButton
+      pageReady={pageReady}
+      className={twMerge("default grow", className)}
+      onClick={handleOpenEncryptLink}
+      disabled={opening}
+    >
+      {opening ? "Opening..." : buttonLabel}
+    </PageActionButton>
   );
 }

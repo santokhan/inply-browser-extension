@@ -5,7 +5,10 @@ import SearchForm from "./Search";
 import { getActiveTabSafe } from "../../../utils/chrome";
 import RuleEditForm from "./RuleEditForm";
 import { useGroups } from "../../../hooks/useGroups";
-import { displayNoneFilter } from "../../../utils/querySelector";
+import { toast } from "react-toastify";
+import { sendSignAndVerifyMessage } from "../encrypt/actions/Sign";
+import { sendEncryptMessage } from "../encrypt/actions/Encrypt";
+import { sendSaveMessage } from "../encrypt/actions/SaveEncrypted";
 
 export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { }, onDelete = () => { }, onMove = () => { }, canMoveUp = true, canMoveDown = true }) {
     const [editing, setEditing] = useState(false);
@@ -42,7 +45,7 @@ export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { 
 
     return (
         <div
-            className="relative p-px rounded-xl linear-to-r from-indigo-200 via-purple-200 to-indigo-100"
+            className="relative p-px rounded-xl linear-to-r from-primary-200 via-primary-200 to-primary-100"
         >
             <div className="bg-white rounded-xl p-3 shadow-sm hover:shadow-md transition-all duration-200">
 
@@ -66,7 +69,7 @@ export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { 
 
                         :
                         <div className="flex items-center gap-2">
-                            <span className="flex-1 text-sm text-indigo-600 font-medium truncate bg-indigo-50 px-2 py-1 rounded-md">
+                            <span className="flex-1 text-sm text-primary-600 font-medium truncate bg-primary-50 px-2 py-1 rounded-md">
                                 {rule?.value}
                             </span>
                         </div>
@@ -74,8 +77,8 @@ export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { 
 
                 {/* Line 2: Value + Actions */}
                 <div className="flex items-center justify-end gap-2 mt-3">
-                    <button type="button" onClick={() => onMove(rule.id, "up")} disabled={!canMoveUp} aria-label="Move rule up"><ArrowUp size={14} strokeWidth={2} /></button>
-                    <button type="button" onClick={() => onMove(rule.id, "down")} disabled={!canMoveDown} aria-label="Move rule down"><ArrowDown size={14} strokeWidth={2} /></button>
+                    <button type="button" onClick={() => onMove(rule.id, "up")} disabled={!canMoveUp} aria-label="Move rule up" className="text-gray-400 opacity-40 transition-opacity hover:text-gray-700 hover:opacity-100 focus-visible:text-gray-700 focus-visible:opacity-100 disabled:cursor-not-allowed"><ArrowUp size={14} strokeWidth={2} /></button>
+                    <button type="button" onClick={() => onMove(rule.id, "down")} disabled={!canMoveDown} aria-label="Move rule down" className="text-gray-400 opacity-40 transition-opacity hover:text-gray-700 hover:opacity-100 focus-visible:text-gray-700 focus-visible:opacity-100 disabled:cursor-not-allowed"><ArrowDown size={14} strokeWidth={2} /></button>
 
                     <button
                         onClick={async () => {
@@ -83,7 +86,7 @@ export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { 
                             await onApply(rule);
                             setApplying(false);
                         }}
-                        className="text-xs px-2 py-1 rounded-md bg-indigo-600 text-white hover:bg-indigo-700"
+                        className="text-xs px-2 py-1 rounded-md brand-gradient bg-primary-600 text-white hover:bg-primary-700"
                         onMouseEnter={onMouseEnter}
                         onMouseLeave={onMouseLeave}
                     >
@@ -91,13 +94,13 @@ export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { 
                     </button>
                     <button
                         onClick={() => setEditing(true)}
-                        className="text-xs px-2 py-1 rounded-md bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        className="text-xs px-2 py-1 rounded-md secondary-gradient bg-neutral-900 text-white hover:bg-gray-200"
                     >
                         Edit
                     </button>
                     <button
                         onClick={() => onDelete(rule?.id)}
-                        className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600 hover:bg-red-100"
+                        className="text-xs px-2 py-1 rounded-md danger-gradient bg-red-600 text-white hover:bg-red-700"
                     >
                         Delete
                     </button>
@@ -107,18 +110,66 @@ export function Rule({ rule, onApply = () => { }, onEdit = (ruleId, value) => { 
     );
 }
 
-function Accordion({ children, applyRules = (id) => { }, group }) {
-    const [applying, setApplying] = useState(false);
+function Accordion({ children, applyRules = async (id) => { }, group }) {
+    async function onlyEncrypt() {
+        const tab = await getActiveTabSafe();
+        if (!tab?.id) return { ok: false, message: "No active page tab was found." };
+        const result = await sendEncryptMessage(tab.id);
+        if (!result?.ok) toast.info(result?.message || "Could not encrypt the form.");
+        return result;
+    }
+
+    async function onlySave() {
+        const tab = await getActiveTabSafe();
+        if (!tab?.id) return { ok: false, message: "No active page tab was found." };
+        const result = await sendSaveMessage(tab.id);
+        if (!result?.ok) toast.info(result?.message || "Could not save the form.");
+        return result;
+    }
+
+    async function signWithPassword() {
+        const tab = await getActiveTabSafe();
+        if (!tab?.id) return;
+
+        try {
+            const result = await sendSignAndVerifyMessage(tab.id);
+            if (!result?.ok) {
+                console.warn(result?.message || "Could not complete Sign.");
+            }
+            return result;
+        } catch (error) {
+            console.warn("Could not send Sign action to the active tab:", error);
+            return { ok: false, message: String(error?.message || error) };
+        }
+    }
 
     return (
         <details className="border-l border-gray-200 mx-3">
-            <summary className="font-semibold text-gray-800 text-sm py-2 hover:bg-gray-100 px-3">
-                <span className="truncate">{group?.name}</span>
-                <button type="button" className="sm ml-1" onClick={async () => {
-                    setApplying(true);
-                    await applyRules();
-                    setApplying(false);
-                }}>Apply</button>
+            <summary className="font-semibold text-gray-800 text-sm py-2 hover:bg-gray-100 px-3 space-2">
+                <span className="truncate mr-2">{group?.name}</span>
+                <div className="flex gap-1 mt-1">
+                    {/* <button type="button" className="sm whitespace-nowrap" onClick={signWithPassword}>Sign</button> */}
+                    <button
+                        type="button"
+                        className="sm whitespace-nowrap"
+                        onClick={async function () {
+                            await applyRules();
+                            const signResult = await signWithPassword();
+                            if (!signResult?.ok || !signResult?.verified) return;
+                            const encryptResult = await onlyEncrypt();
+                            if (!encryptResult?.ok) return;
+                            setTimeout(async () => {
+                                await onlySave();
+                            }, 1000);
+                        }}
+                        title="This will fill the form, sign and verify, encrypt, and save the page."
+                    >Fill Sign Encrypt Save</button>
+                    {import.meta.env.DEV && (
+                        <button type="button" className="sm whitespace-nowrap" onClick={applyRules}>Apply</button>
+                    )}
+                    {/* <button type="button" className="sm whitespace-nowrap" onClick={onlyEncrypt}>Encrypt</button> */}
+                    {/* <button type="button" className="sm whitespace-nowrap" onClick={onlySave}>Save</button> */}
+                </div>
             </summary>
             <div className="space-y-2 ml-2">
                 {children}
@@ -131,17 +182,93 @@ export default function SavedRules() {
     const { groups } = useGroups()
     const { rules, deleteRule, moveRule, loadRules } = useRules();
     const [applyingAll, setApplyingAll] = useState(false);
+    const [fakeFilling, setFakeFilling] = useState(false);
+
+    async function fakeFillActivePage() {
+        const tab = await getActiveTabSafe();
+        if (!tab?.id) {
+            toast.info("Open a page with form fields before using Fake Fill.");
+            return;
+        }
+
+        setFakeFilling(true);
+        try {
+            const result = await chrome.tabs.sendMessage(tab.id, { action: "fakeFill" });
+            if (result?.ok) toast.success(`Filled ${result.count} field${result.count === 1 ? "" : "s"}.`);
+            else toast.info(result?.message || "No fillable fields were found.");
+        } catch (error) {
+            console.warn("Could not fake fill the active page:", error);
+            toast.info("This page cannot be filled by the extension. Try reloading it first.");
+        } finally {
+            setFakeFilling(false);
+        }
+    }
 
     function applyRuleInPage(rule) {
-        const elements = [...document.querySelectorAll(rule?.selector)].filter(displayNoneFilter);
-        const element = elements[rule?.nth || 0];
+        const isVisible = (el) => {
+            if (el.closest("[hidden]")) return false;
+            let current = el;
+            while (current instanceof Element) {
+                const style = window.getComputedStyle(current);
+                if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
+                current = current.parentElement;
+            }
+            return true;
+        };
 
-        if (!element) return;
+        let element;
+        const useParserFieldIndex = rule?.from === "parser" || Number.isInteger(rule?.fieldIndex);
+
+        if (useParserFieldIndex) {
+            // Keep this scan in sync with src/content/parser.js so a saved
+            // parser field resolves by the same flattened table-field index.
+            const fieldSelector = [
+                "input:not([type])",
+                'input[type="text"]',
+                'input[type="number"]',
+                'input[type="date"]',
+                "select",
+                "textarea",
+            ].join(", ");
+            const candidates = [...document.querySelectorAll("table")].map((table) => ({
+                table,
+                fields: [...table.querySelectorAll(fieldSelector)].filter((field) =>
+                    field.closest("table") === table
+                    && isVisible(field)
+                    && !field.readOnly
+                    && !field.matches(":disabled")),
+            })).filter(({ fields }) => fields.length > 0);
+
+            const tables = candidates.map(({ table }) => table);
+            let container = tables[0] || null;
+            while (container && !tables.every((table) => container.contains(table))) {
+                container = container.parentElement;
+            }
+            const validFields = container
+                ? [...new Set(candidates.filter(({ table }) => container.contains(table)).flatMap(({ fields }) => fields))]
+                : [];
+            element = Number.isInteger(rule.fieldIndex) ? validFields[rule.fieldIndex] : null;
+
+            if (!element) {
+                return { ok: false, message: "The parsed field index was not found in this page's table fields." };
+            }
+        } else {
+            let elements;
+            try {
+                elements = [...document.querySelectorAll(rule?.selector)].filter(isVisible);
+            } catch {
+                return { ok: false, message: "The saved rule selector is invalid." };
+            }
+            const nth = Number.isInteger(rule?.nth) && rule.nth >= 0 ? rule.nth : 0;
+            element = elements.length > nth ? elements[nth] : elements[0];
+        }
+
+        if (!element) return { ok: false, message: "No matching input was found on this page." };
 
         const setNativeValue = (el, value) => {
             const tag = el.tagName;
 
-            if (tag === "input") {
+            if (tag === "INPUT") {
                 const inputType = el.type?.toLowerCase();
 
                 if (inputType === "checkbox" || inputType === "radio") {
@@ -167,7 +294,7 @@ export default function SavedRules() {
                 return;
             }
 
-            if (tag === "textarea") {
+            if (tag === "TEXTAREA") {
                 const setter = Object.getOwnPropertyDescriptor(
                     window.HTMLTextAreaElement.prototype,
                     "value"
@@ -181,7 +308,7 @@ export default function SavedRules() {
                 return;
             }
 
-            if (tag === "select") {
+            if (tag === "SELECT") {
                 const setter = Object.getOwnPropertyDescriptor(
                     window.HTMLSelectElement.prototype,
                     "value"
@@ -196,19 +323,64 @@ export default function SavedRules() {
         };
 
         if (element) {
-            setNativeValue(element, rule?.value);
+            const isTextField = element.tagName === "TEXTAREA"
+                || (element.tagName === "INPUT" && (!element.type || element.type === "text"));
+            const value = isTextField && typeof rule?.value === "string"
+                ? rule.value.replace(/\u200D/g, "").replace(/\s+/g, " ").trim()
+                : rule?.value;
+            setNativeValue(element, value);
             element.dispatchEvent(new Event("input", { bubbles: true }));
             element.dispatchEvent(new Event("change", { bubbles: true }));
+            return { ok: true };
         }
     }
 
     function sendRuleToTab(tabId, rule) {
         return new Promise((resolve) => {
-            chrome.tabs.sendMessage(tabId, { action: "applyRule", rule })
-                .then(() => {
-                    resolve(true);
+            const hasParserMetadata = Object.prototype.hasOwnProperty.call(rule || {}, "fieldIndex")
+                || Object.prototype.hasOwnProperty.call(rule || {}, "label");
+            const isStructuredFieldRule = Boolean(rule?.tagName && rule?.groupId && rule?.domain);
+            const useParserFieldSelection = rule?.from === "parser"
+                || (rule?.from !== "manual" && (hasParserMetadata || isStructuredFieldRule));
+            const action = useParserFieldSelection ? "applyParsedRule" : "applyRule";
+            const applyByParserFieldIndex = () => chrome.scripting.executeScript({
+                target: { tabId },
+                func: applyRuleInPage,
+                args: [rule],
+            }).then((results) => results?.[0]?.result || {
+                ok: false,
+                message: "Could not find the parsed field on this page.",
+            });
+            chrome.tabs.sendMessage(tabId, { action, rule })
+                .then((result) => {
+                    if (result?.ok) {
+                        resolve(true);
+                        return;
+                    }
+
+                    if (useParserFieldSelection) {
+                        applyByParserFieldIndex().then(resolve).catch((error) => resolve({
+                            ok: false,
+                            message: error?.message || result?.message || "Could not find the parsed field on this page.",
+                        }));
+                        return;
+                    }
+
+                    return chrome.scripting.executeScript({
+                        target: { tabId },
+                        func: applyRuleInPage,
+                        args: [rule],
+                    }).then((results) => resolve(Boolean(results?.[0]?.result?.ok)));
                 })
                 .catch(async () => {
+                    if (useParserFieldSelection) {
+                        applyByParserFieldIndex().then(resolve).catch((error) => resolve({
+                            ok: false,
+                            message: error?.message || "Could not find the parsed field on this page.",
+                        }));
+                        return;
+                    }
+
                     // fallback only when message fails
 
                     try {
@@ -230,13 +402,20 @@ export default function SavedRules() {
     async function applyRule(rule) {
         const tab = await getActiveTabSafe()
         if (tab?.id) {
-            return sendRuleToTab(tab.id, rule);
+            const result = await sendRuleToTab(tab.id, rule);
+            const applied = result === true || result?.ok === true;
+            if (!applied) {
+                toast.info(result?.message || "No matching field was found on this page.");
+            }
+            return applied;
         }
+        toast.info("No active page tab was found.");
+        return false;
     }
 
     async function onApplyRules(rules) {
         await Promise.all(rules.map((rule) => applyRule(rule))).then((promises) => {
-            console.log(promises);
+            // console.log(promises);
         }).catch((error) => { console.error(error) }).finally(() => {
             setApplyingAll(false);
         })
@@ -277,6 +456,9 @@ export default function SavedRules() {
         <>
             <div className="flex items-center justify-between gap-4 px-3 py-2">
                 <SearchForm />
+                <button type="button" className="sm whitespace-nowrap" onClick={fakeFillActivePage} disabled={fakeFilling}>
+                    {fakeFilling ? "Filling..." : "Fake Fill"}
+                </button>
                 {/* <button
                     onClick={async () => {
                         setApplyingAll(true);
@@ -295,26 +477,33 @@ export default function SavedRules() {
                 </div>
             )}
 
-            {Object.entries(grouped)?.map(([groupId, rules], index) => {
-                const group = groups?.find((g) => g?.id == groupId);
-                return (
-                    <Accordion key={index} applyRules={() => { onApplyRules(rules) }} group={group}>
-                        {rules?.map((rule, index) => (
-                            <Rule
-                                key={rule.id + "_" + index}
-                                rule={rule}
-                                onDelete={deleteRule}
-                                onEdit={editRule}
-                                onApply={applyRule}
-                                applying={applyingAll}
-                                onMove={moveRule}
-                                canMoveUp={index > 0}
-                                canMoveDown={index < rules.length - 1}
-                            />
-                        ))}
-                    </Accordion>
-                )
-            })}
+            {Object.entries(grouped)
+                .sort(([a], [b]) => {
+                    const indexA = groups.findIndex((group) => String(group.id) === a);
+                    const indexB = groups.findIndex((group) => String(group.id) === b);
+                    return (indexA < 0 ? Number.MAX_SAFE_INTEGER : indexA)
+                        - (indexB < 0 ? Number.MAX_SAFE_INTEGER : indexB);
+                })
+                .map(([groupId, rules], index) => {
+                    const group = groups?.find((g) => g?.id == groupId);
+                    return (
+                        <Accordion key={index} applyRules={() => onApplyRules(rules)} group={group}>
+                            {rules?.map((rule, index) => (
+                                <Rule
+                                    key={rule.id + "_" + index}
+                                    rule={rule}
+                                    onDelete={deleteRule}
+                                    onEdit={editRule}
+                                    onApply={applyRule}
+                                    applying={applyingAll}
+                                    onMove={moveRule}
+                                    canMoveUp={index > 0}
+                                    canMoveDown={index < rules.length - 1}
+                                />
+                            ))}
+                        </Accordion>
+                    )
+                })}
 
             {common?.length > 0 &&
                 <div className="px-3">
@@ -328,8 +517,8 @@ export default function SavedRules() {
                             onApply={applyRule}
                             applying={applyingAll}
                             onMove={moveRule}
-                                canMoveUp={index > 0}
-                                canMoveDown={index < rules.length - 1}
+                            canMoveUp={index > 0}
+                            canMoveDown={index < rules.length - 1}
                         />
                     ))}
                 </div>
