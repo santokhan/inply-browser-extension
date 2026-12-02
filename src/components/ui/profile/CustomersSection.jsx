@@ -1,7 +1,9 @@
+import { Megaphone, ShoppingBasket } from "lucide-react";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../shared/Tab";
 import LtmForm from "../ltm/LtmForm";
+import EncryptActions, { useStoredEncryptPassword } from "../encrypt/EncryptActions";
 import OpenFillLink from "../encrypt/actions/OpenFillLink";
 import TestActions from "../test/TestActions";
 import { CollectBusinessDetails } from "./CollectBusinessData";
@@ -10,14 +12,26 @@ import TenderBasket from "./tender-basket/Index";
 import { CUSTOMER_DETAIL_FIELDS } from "../../../utils/customerProfile";
 import NoticePreparationSection from "./NoticePreparationSection";
 
+function LtmEncryptActions() {
+  const [password] = useStoredEncryptPassword();
+  if (!password) {
+    return <p className="px-3 text-xs text-gray-500">Save an encrypt password to use the encrypt actions.</p>;
+  }
+  return <EncryptActions className="px-3" />;
+}
+
 function LoggedInCustomer({ customer }) {
   if (CUSTOMER_DETAIL_FIELDS.every((field) => customer?.[field]?.trim())) {
     return (
-      <Tabs key={customer.id || customer.email} defaultValue="ltm">
+      <Tabs key={customer.id || customer.email} defaultValue="basket">
         <div className="flex items-center gap-3 px-3">
           <TabsList className="min-w-0 flex-1">
-            <TabsTrigger value="ltm">LTM Form</TabsTrigger>
-            <TabsTrigger value="notice">Notice</TabsTrigger>
+            <TabsTrigger value="basket" className="inline-flex items-center justify-center gap-1.5">
+              <ShoppingBasket size={16} aria-hidden="true" /> Tender Basket
+            </TabsTrigger>
+            <TabsTrigger value="notice" className="inline-flex items-center justify-center gap-1.5">
+              <Megaphone size={16} aria-hidden="true" /> Notice
+            </TabsTrigger>
             {import.meta.env.DEV && (
               <TabsTrigger value="test">Test</TabsTrigger>
             )}
@@ -27,11 +41,18 @@ function LoggedInCustomer({ customer }) {
           </div>
         </div>
 
-        <TabsContent value="ltm">
-          <LtmForm />
-        </TabsContent>
         <TabsContent value="notice">
           <NoticePreparationSection />
+        </TabsContent>
+        <TabsContent value="basket">
+          <div className="px-3">
+            <TenderBasket customer={customer} />
+          </div>
+          <section aria-labelledby="ltm-form-heading" className="mt-3 border-t border-gray-200 pt-3">
+            <h3 id="ltm-form-heading" className="px-3 text-sm font-semibold text-gray-800">LTM Form</h3>
+            <LtmForm />
+            <LtmEncryptActions />
+          </section>
         </TabsContent>
         {import.meta.env.DEV && (
           <TabsContent value="test">
@@ -63,14 +84,6 @@ export default function CustomersSection() {
           <>
             <div className="mx-3 mb-3">
               <CustomerSessionStatus />
-              {CUSTOMER_DETAIL_FIELDS.every((field) =>
-                currentCustomer[field]?.trim(),
-              ) && (
-                <TenderBasket
-                  key={currentCustomer.id || currentCustomer.email}
-                  customer={currentCustomer}
-                />
-              )}
             </div>
             <LoggedInCustomer customer={currentCustomer} />
           </>
