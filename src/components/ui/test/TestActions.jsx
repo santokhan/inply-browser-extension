@@ -7,7 +7,7 @@ import { resolveCustomerLogout } from "../../../content/customerLogout";
 import { sendLtmMessage } from "../../../utils/ltmMessaging";
 import { clickAllTendersLink } from "../../../utils/prepareNoticeAction";
 import { sendSignAndVerifyMessage, sendEncryptMessage, sendSaveMessage } from "../../../utils/pageActionMessaging";
-import { decryptInPage } from "../encrypt/actions/DecryptEncryptSave";
+import { decryptInPage, encryptAndSaveInPage } from "../encrypt/actions/DecryptEncryptSave";
 import { openPageLinkInPage } from "../encrypt/actions/OpenEncryptLink";
 
 function TestButton({ children, onClick, disabled }) {
@@ -133,6 +133,7 @@ export default function TestActions() {
           <TestButton disabled={disabled} onClick={action("Encrypt", async (tab) => requirePageAction(await sendEncryptMessage(tab.id), "The e-GP Encrypt script failed."))}>Encrypt</TestButton>
           <TestButton disabled={disabled} onClick={action("Save", async (tab) => requirePageAction(await sendSaveMessage(tab.id), "The e-GP Save script failed."))}>Save</TestButton>
           <TestButton disabled={disabled} onClick={action("Decrypt", (tab) => executePageScript(tab.id, decryptInPage))}>Decrypt</TestButton>
+          <TestButton disabled={disabled} onClick={action("Encrypt & Save", (tab) => executePageScript(tab.id, encryptAndSaveInPage))}>Encrypt & Save</TestButton>
         </div>
       </details>
 

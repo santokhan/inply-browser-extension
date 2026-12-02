@@ -79,7 +79,7 @@ export async function decryptInPage() {
   }
 }
 
-async function encryptAndSaveInPage() {
+export async function encryptAndSaveInPage() {
   const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
   const isVisible = (element) => {
     const style = window.getComputedStyle(element);
@@ -166,24 +166,6 @@ export default function DecryptEncryptSave({ pageReady = true }) {
       >
         {running === "combined" ? "Decrypting, then encrypting and saving..." : "Decrypt + Encrypt & Save"}
       </PageActionButton>
-      <div className="flex gap-2">
-      <PageActionButton
-        pageReady={pageReady}
-        className="default w-full"
-        onClick={() => handleAction("decrypt")}
-        disabled={running !== null}
-      >
-        {running === "decrypt" ? "Decrypting..." : "Test Decrypt"}
-      </PageActionButton>
-      <PageActionButton
-        pageReady={pageReady}
-        className="default w-full"
-        onClick={() => handleAction("encryptAndSave")}
-        disabled={running !== null}
-      >
-        {running === "encryptAndSave" ? "Encrypting and saving..." : "Test Encrypt & Save"}
-      </PageActionButton>
-      </div>
     </div>
   );
 }
