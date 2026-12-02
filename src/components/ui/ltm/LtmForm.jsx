@@ -12,6 +12,16 @@ import { resolveTenderCustomer } from "../../../utils/tenderCustomer";
 
 const DEFAULT_FORM_ORDER = Object.keys(ltmTenderForms.forms);
 
+// Fields shown first in the panel (display order only; stored data order is unchanged).
+const PINNED_FIELDS = {
+  tenderer_information: { section: "financial_resources", field: "amount_available" },
+};
+
+function pinFirst(entries, key) {
+  const index = entries.findIndex(([entryKey]) => entryKey === key);
+  return index > 0 ? [entries[index], ...entries.slice(0, index), ...entries.slice(index + 1)] : entries;
+}
+
 function fieldLabel(key) {
   return key.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
 }
@@ -186,6 +196,8 @@ export default function LtmForm() {
         <button type="button" onClick={() => setReload((value) => value + 1)} className="secondary">Retry loading</button>
       ) : DEFAULT_FORM_ORDER.map((key) => {
         const form = forms[key];
+        const saveDisabled = saving !== null || runningForm !== null || (key === "tenderer_information" && !customerKey);
+        const saveLabel = saving === key ? "Saving..." : "Save values";
         return (
           <div key={key} className="flex items-start gap-2 bg-white rounded-xl p-3 shadow-sm">
             <details className="min-w-0 flex-1">
@@ -204,7 +216,13 @@ export default function LtmForm() {
               </summary>
               <form onSubmit={(event) => saveForm(event, key)} className="mt-3 space-y-3">
                 <fieldset className="space-y-3">
-                  {form.values ? Object.entries(form.values).map(([section, fields]) => (
+                  {form.values && (
+                    <div className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white/95 px-2 py-1.5 shadow-sm backdrop-blur">
+                      <span className="text-xs font-semibold text-gray-600">Preset values</span>
+                      <button type="submit" disabled={saveDisabled} className="sm">{saveLabel}</button>
+                    </div>
+                  )}
+                  {form.values ? pinFirst(Object.entries(form.values), PINNED_FIELDS[key]?.section).map(([section, fields]) => (
                     <section key={section}>
                       <h2 className="text-xs font-semibold text-gray-500 mb-1">
                         {fieldLabel(section)}
@@ -217,7 +235,7 @@ export default function LtmForm() {
                         </p>
                       )}
                       <div className="space-y-1">
-                        {Object.entries(fields).map(([field, value]) => (
+                        {pinFirst(Object.entries(fields), PINNED_FIELDS[key]?.section === section ? PINNED_FIELDS[key].field : undefined).map(([field, value]) => (
                           <label
                             key={field}
                             className="block text-xs rounded-md bg-primary-50 px-2 py-2"
@@ -239,7 +257,7 @@ export default function LtmForm() {
                   )) : (
                     <p className="text-xs text-gray-500">No preset values for this form.</p>
                   )}
-                  {form.values && <button type="submit" disabled={saving !== null || runningForm !== null || (key === "tenderer_information" && !customerKey)} className="default w-full">{saving === key ? "Saving..." : "Save values"}</button>}
+                  {form.values && <button type="submit" disabled={saveDisabled} className="default w-full">{saveLabel}</button>}
                 </fieldset>
               </form>
             </details>
