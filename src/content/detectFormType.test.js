@@ -34,3 +34,18 @@ for (const suffix of ["01", "02", "03", "04"]) {
     assert.equal(detectFormType(ltmTenderForms.forms), "priced_bill_of_quantities");
   });
 }
+
+for (const title of [
+  "Foundation Part", "  FOUNDATION\n PART  ", "Foundation Part :01",
+  "Ground Floor", "Ground Floor :02",
+  "1st Floor", "Roof Chilacotha and OHWR", "ROOF CHILACOTHA AND OHWR :03",
+  "Part -e Sanatary", "Electrical", "Tubewell", "Bed Room",
+]) {
+  test(`detects ${JSON.stringify(title)} as the BOQ form`, () => {
+    globalThis.document = { querySelector: () => ({
+      cloneNode: () => ({ textContent: title, querySelectorAll: () => [] }),
+    }) };
+    const { priced_bill_of_quantities, ...forms } = ltmTenderForms.forms;
+    assert.equal(detectFormType({ ...forms, priced_boq: priced_bill_of_quantities }), "priced_boq");
+  });
+}

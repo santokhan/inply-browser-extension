@@ -236,7 +236,12 @@ export function installPageParser() {
       tenderer_information: "e-PW2B-2",
       activities_form: ["Activity Form", "Activities Form"],
       personnel_information: "e-PW2B-3",
-      priced_bill_of_quantities: "Priced Bill of Quantities",
+      // BOQ forms whose Fill page shows the work section as its heading.
+      // Keep in sync with the priced_boq aliases in content/detectFormType.js.
+      priced_bill_of_quantities: [
+        "Priced Bill of Quantities", "Foundation Part", "Ground Floor", "1st Floor",
+        "Roof Chilacotha and OHWR", "Part -e Sanatary", "Electrical", "Tubewell", "Bed Room",
+      ],
       tenderers_quoted_price: "Tenderer's Quoted Price",
     };
     const marker = markers[formKey];

@@ -33,7 +33,17 @@ export function detectFormType(forms) {
         priced_boq: [
             "priced bill of quantities (boq)",
             "priced bill of quantities",
-            "boq"
+            "boq",
+            // BOQ forms whose Fill page shows the work section as its heading.
+            // Keep in sync with the BOQ markers in utils/pageParser.js.
+            "foundation part",
+            "ground floor",
+            "1st floor",
+            "roof chilacotha and ohwr",
+            "part -e sanatary",
+            "electrical",
+            "tubewell",
+            "bed room"
         ],
         tenderers_quoted_price: [
             "tenderer's quoted price",
