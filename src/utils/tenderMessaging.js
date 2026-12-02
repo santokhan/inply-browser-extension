@@ -54,6 +54,13 @@ export async function openMyTenders(tabId, tenderId) {
   return sendTenderMessage(tabId, { action: "openTenders", expectedOrigin: SITE_ORIGIN });
 }
 
+export async function openRestrictedTenders(tabId, tenderId) {
+  if (tenderId != null && isTenderPreparationPage((await chrome.tabs.get(tabId)).url, tenderId)) {
+    return { ok: true };
+  }
+  return sendTenderMessage(tabId, { action: "openRestrictedTenders", expectedOrigin: SITE_ORIGIN });
+}
+
 async function fillDetectedTenderForm(tabId, formType, ltmForms) {
   const formKey = formType === "priced_boq" ? "priced_bill_of_quantities" : formType;
   const form = ltmForms[formKey];
@@ -198,6 +205,7 @@ export async function enrollTender(tabId, tenderId) {
     if (tab.url && new URL(tab.url).origin !== SITE_ORIGIN) throw new Error("The tender page left eProcure.");
     if (tab.status === "complete") {
       if (new URL(tab.url).pathname.endsWith("/LotPckDocs.jsp")) {
+        // Last step: click "I Agree" (#btnAgree), which submits the declaration form.
         const accepted = await run(acceptTenderDeclaration);
         if (accepted?.ok) return { ok: true, message: `Tender ${normalizeTenderId(tenderId)} enrollment completed.` };
         lastResult = accepted;

@@ -23,6 +23,7 @@ import { SITE_ORIGIN, SITE_URL, isSiteUrl } from "../../../../config/site";
 import { waitForLoginTab } from "../../../../utils/customerLogin";
 import {
   openMyTenders,
+  openRestrictedTenders,
   enrollTender,
   searchMyTender,
 } from "../../../../utils/tenderMessaging";
@@ -46,7 +47,7 @@ function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
         className="secondary flex shrink-0 gap-1 items-center justify-center p-2 text-xs!"
         onClick={() => onEnroll(() => setStatus("completed"))}
       >
-        <UserPlus size={16} /> Enroll
+        <UserPlus size={16} /> I Agree
       </button>
 
       <button
@@ -277,7 +278,7 @@ export default function TenderBasket({ customer }) {
       if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl)) throw new Error("Open the customer's eProcure tab before enrolling.");
       await chrome.tabs.update(tab.id, { active: true });
       await waitForLoginTab(tab.id);
-      const opened = await openMyTenders(tab.id, id);
+      const opened = await openRestrictedTenders(tab.id, id);
       if (!opened?.ok) throw new Error(opened?.message || "Could not open My Tenders.");
       const result = await enrollTender(tab.id, id);
       if (!result?.ok) throw new Error(result?.message || "Could not enroll this tender.");

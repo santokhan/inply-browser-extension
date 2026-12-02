@@ -22,6 +22,26 @@ export function tenderPageAction(action, tenderId, expectedOrigin) {
   }
 
   /**
+   * Opens the "Restricted Tenders" page by clicking its link.
+   * Separate from All Tenders and My Tenders.
+   */
+  function openRestrictedTenders(expectedOrigin) {
+    if (window.location.origin !== expectedOrigin) {
+      return { ok: false, message: 'The tender page left eProcure.' };
+    }
+    const link =
+      document.querySelector('a[href="/tenderer/RestrictedTenders.jsp"]') ||
+      [...document.querySelectorAll('a')].find(a => a.textContent.trim().replace(/\s+/g, ' ') === 'Restricted Tenders');
+
+    if (!link) {
+      return { ok: false, message: 'Restricted Tenders link not found on this page.' };
+    }
+
+    link.click();
+    return { ok: true };
+  }
+
+  /**
    * Fills the Tender ID field for a given tender and clicks Search.
    * Called by the content-script message router.
    * @param {number|string} tenderId - the tender ID to search for
@@ -73,7 +93,7 @@ export function tenderPageAction(action, tenderId, expectedOrigin) {
     if (window.InplyTenderListenerInstalled) return;
     window.InplyTenderListenerInstalled = true;
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (!["openTenders", "searchTender"].includes(message?.action)) return false;
+      if (!["openTenders", "openRestrictedTenders", "searchTender"].includes(message?.action)) return false;
       try {
         sendResponse(tenderPageAction(message.action, message.tenderId, message.expectedOrigin));
       } catch (error) {
@@ -84,11 +104,16 @@ export function tenderPageAction(action, tenderId, expectedOrigin) {
     return;
   }
   if (action === "openTenders") return openTenders(expectedOrigin);
+  if (action === "openRestrictedTenders") return openRestrictedTenders(expectedOrigin);
   if (action === "searchTender") return searchTender(tenderId, expectedOrigin);
 }
 
 export function openTenders(expectedOrigin) {
   return tenderPageAction("openTenders", undefined, expectedOrigin);
+}
+
+export function openRestrictedTenders(expectedOrigin) {
+  return tenderPageAction("openRestrictedTenders", undefined, expectedOrigin);
 }
 
 export function searchTender(tenderId, expectedOrigin) {
@@ -129,9 +154,15 @@ export function openTenderDeclaration() {
 }
 
 export function acceptTenderDeclaration() {
-  const control = [...document.querySelectorAll('button, input[type="submit"], input[type="button"], a')]
-    .find((element) => (element.innerText || element.value || "").trim().replace(/\s+/g, " ").toLowerCase() === "i agree");
-  if (!control) return { ok: false, message: '"I agree" button not found on tender documents.' };
+  // The declaration page renders <input type="submit" name="btnAgree" id="btnAgree" value="I Agree">
+  // inside form#frmLotPckDocs; clicking it submits the form with btnAgree set.
+  const control =
+    document.querySelector('form#frmLotPckDocs input#btnAgree[type="submit"]') ||
+    document.querySelector('input#btnAgree, input[name="btnAgree"]') ||
+    [...document.querySelectorAll('input[type="submit"], input[type="button"], button')]
+      .find((element) => (element.value || element.textContent || "").trim().replace(/\s+/g, " ").toLowerCase() === "i agree");
+  if (!control || control.disabled) return { ok: false, message: '"I Agree" button not found on tender documents.' };
+  control.scrollIntoView({ block: "center" });
   control.click();
   return { ok: true };
 }
