@@ -11,8 +11,8 @@ function AuthenticatedWorkspace() {
     <GroupProvider>
       <RulesProvider>
         <main>
-          <AutoFillRules />
           <CustomersSection />
+          <AutoFillRules />
         </main>
       </RulesProvider>
     </GroupProvider>

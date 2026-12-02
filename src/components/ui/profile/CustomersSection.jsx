@@ -1,4 +1,5 @@
-import { Megaphone, ShoppingBasket } from "lucide-react";
+import { Megaphone, ShoppingBasket, Users } from "lucide-react";
+import SectionTitle from "../../shared/SectionTitle";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../shared/Tab";
@@ -78,8 +79,14 @@ export default function CustomersSection() {
     <>
       <section
         aria-labelledby="customers-heading"
-        className="mt-4 border-t border-gray-200 space-y-3 py-2"
+        className="space-y-3 pb-2"
       >
+        <SectionTitle
+          id="customers-heading"
+          icon={Users}
+          title="Customers"
+          subtitle="Tender basket, LTM form and notices"
+        />
         {currentCustomer ? (
           <>
             <div className="mx-3 mb-3">
