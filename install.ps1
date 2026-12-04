@@ -1,8 +1,10 @@
 $ErrorActionPreference = 'Stop'
 
-$url = 'https://github.com/santokhan/download/raw/refs/heads/main/tenddoo.zip'
+$version = '1.1.10'
+$zipName = "tenddoo-$version.zip"
+$url = "https://github.com/santokhan/download/raw/refs/heads/main/$zipName"
 $tempDir = Join-Path $env:TEMP 'tenddoo-extension-install'
-$zipFile = Join-Path $tempDir 'tenddoo.zip'
+$zipFile = Join-Path $tempDir $zipName
 $extractDir = Join-Path $tempDir 'extracted'
 $targetDir = Join-Path $env:LOCALAPPDATA 'BrowserExtensions\tenddoo'
 
