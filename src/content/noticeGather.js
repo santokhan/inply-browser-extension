@@ -141,9 +141,22 @@ export function readTenderPage() {
   const price = parseAmount(findLabeledValue(/(?:tender\/proposal )?price(?: amount)?(?:\s*\(in bdt\))?/i)
     || findLabeledValue(/tender\/proposal document price\s*\(in bdt\)/i)
     || findLabeledValue(/bank draft(?: amount)?/i));
-  const estimatedCost = parseAmount(findLabeledValue(
+  let estimatedCost = parseAmount(findLabeledValue(
     /(?:estimated\s+(?:project\s+)?cost|estimated\s+(?:tender\s+)?value|project\s+cost|engineer(?:'s)?\s+estimate)/i,
   ));
+  const formMatrix = document.querySelector("#FormMatrix");
+  if (formMatrix) {
+    const headerCells = [...formMatrix.querySelectorAll("#ColumnRow th")];
+    const estimatedCostColumn = headerCells.findIndex((cell) =>
+      /total\s+estimated\s+cost/i.test(normalize(cell.innerText)),
+    );
+    if (estimatedCostColumn >= 0) {
+      const matrixAmounts = [...formMatrix.querySelectorAll("tbody tr:not(#ColumnRow)")]
+        .map((row) => parseAmount(row.cells[estimatedCostColumn]?.innerText))
+        .filter((amount) => amount !== null);
+      if (matrixAmounts.length) estimatedCost = matrixAmounts[0];
+    }
+  }
 
   return {
     ok: true,

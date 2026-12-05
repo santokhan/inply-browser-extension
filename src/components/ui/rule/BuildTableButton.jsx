@@ -7,8 +7,9 @@ import { tenantCustomersPath } from "../../../data/tenantCustomerPaths.js";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import { CUSTOMER_LOGIN_ACTION, waitForCustomerLogin } from "../../../utils/customerLogin.js";
 import { isSiteUrl } from "../../../config/site.js";
-import { clickAllTendersLink } from "../../../utils/prepareNoticeAction.js";
+import { clickRestrictedTendersLink } from "../../../utils/prepareNoticeAction.js";
 import { openTenderBrief, readTenderPage, readTenderResult } from "../../../content/noticeGather.js";
+import { openTenderDashboard, openTenderDeclaration, openTenderDocuments, openTenderFormLink, openTenderNoticeSameTab } from "../../../content/tender.js";
 
 function parseNumericAmount(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -147,6 +148,8 @@ function downloadTableHtml(rows) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const NOTICE_GATHER_TAB_KEY = "noticeGatherTabId";
+
 export default function BuildTableButton({
   tenderIds = [],
   savedDataByTender,
@@ -221,6 +224,9 @@ export default function BuildTableButton({
       }
 
       await recordCustomerLogin(customer, loginResult);
+      await chrome.storage.local.set({
+        [NOTICE_GATHER_TAB_KEY]: loginResult.tabId,
+      });
       let tab = await chrome.tabs.get(loginResult.tabId);
       if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl)) {
         throw new Error("Customer sign-in finished, but its eProcure tab is unavailable.");
@@ -246,7 +252,7 @@ export default function BuildTableButton({
       const missing = [];
       let lastCollectedTenderId = "";
       for (const tenderId of tenderIdsToCollect) {
-        const search = await clickAllTendersLink(tab.id, { tenderId });
+        const search = await clickRestrictedTendersLink(tab.id, { tenderId });
         if (!search?.ok) {
           missing.push(tenderId);
           continue;
@@ -322,22 +328,86 @@ export default function BuildTableButton({
             func: openTenderBrief,
             args: [lastCollectedTenderId],
           });
-          if (!execution?.result?.ok) {
-            console.warn("Could not open the collected tender brief:", execution?.result?.message);
+          let detailNavigation = execution?.result;
+          let openDocsAfterDashboard = false;
+          if (!detailNavigation?.ok) {
+            const [dashboardExecution] = await chrome.scripting.executeScript({
+              target: { tabId: tab.id, frameIds: [0] },
+              func: openTenderDashboard,
+            });
+            detailNavigation = dashboardExecution?.result;
+            openDocsAfterDashboard = Boolean(detailNavigation?.ok);
+          }
+          if (!detailNavigation?.ok) {
+            console.warn("Could not open the collected tender details:", detailNavigation?.message);
           } else {
-            const previousUrl = currentTab.url;
             const deadline = Date.now() + 30000;
+            const waitForNavigation = async (previousUrl) => {
+              while (Date.now() < deadline) {
+                await new Promise((resolve) => setTimeout(resolve, 900));
+                const tenderTab = await chrome.tabs.get(tab.id);
+                if (
+                  tenderTab?.url &&
+                  tenderTab.url !== previousUrl &&
+                  tenderTab.status === "complete" &&
+                  isSiteUrl(tenderTab.url)
+                ) return tenderTab;
+              }
+              return null;
+            };
+            let detailTab = await waitForNavigation(currentTab.url);
+            let formPage = null;
+            if (openDocsAfterDashboard && detailTab) {
+              const [docsExecution] = await chrome.scripting.executeScript({
+                target: { tabId: tab.id, frameIds: [0] },
+                func: openTenderDeclaration,
+              });
+              if (docsExecution?.result?.ok) {
+                detailTab = await waitForNavigation(detailTab.url);
+                if (detailTab) {
+                  const [documentsExecution] = await chrome.scripting.executeScript({
+                    target: { tabId: tab.id, frameIds: [0] },
+                    func: openTenderDocuments,
+                  });
+                  detailTab = documentsExecution?.result?.ok
+                    ? await waitForNavigation(detailTab.url)
+                    : null;
+                  if (detailTab) {
+                    const [formExecution] = await chrome.scripting.executeScript({
+                      target: { tabId: tab.id, frameIds: [0] },
+                      func: openTenderFormLink,
+                    });
+                    detailTab = formExecution?.result?.ok
+                      ? await waitForNavigation(detailTab.url)
+                      : null;
+                    if (detailTab) {
+                      try {
+                        const [formPageExecution] = await chrome.scripting.executeScript({
+                          target: { tabId: tab.id, frameIds: [0] },
+                          func: readTenderPage,
+                        });
+                        if (formPageExecution?.result?.ok) {
+                          formPage = formPageExecution.result;
+                        }
+                      } catch {
+                        // Continue to View Notice; the form page may still be settling.
+                      }
+                      const [noticeExecution] = await chrome.scripting.executeScript({
+                        target: { tabId: tab.id, frameIds: [0] },
+                        func: openTenderNoticeSameTab,
+                      });
+                      detailTab = noticeExecution?.result?.ok
+                        ? await waitForNavigation(detailTab.url)
+                        : null;
+                    }
+                  }
+                }
+              } else {
+                detailTab = null;
+              }
+            }
             let page = null;
-            while (Date.now() < deadline) {
-              await new Promise((resolve) => setTimeout(resolve, 900));
-              const tenderTab = await chrome.tabs.get(tab.id);
-              if (
-                !tenderTab?.url ||
-                tenderTab.url === previousUrl ||
-                tenderTab.status !== "complete" ||
-                !isSiteUrl(tenderTab.url)
-              ) continue;
-
+            if (detailTab) {
               try {
                 const [pageExecution] = await chrome.scripting.executeScript({
                   target: { tabId: tab.id, frameIds: [0] },
@@ -345,12 +415,18 @@ export default function BuildTableButton({
                 });
                 if (pageExecution?.result?.ok) {
                   page = pageExecution.result;
-                  break;
+                  page = {
+                    ...page,
+                    security: page.security ?? formPage?.security,
+                    price: page.price ?? formPage?.price,
+                    estimatedCost: page.estimatedCost ?? formPage?.estimatedCost,
+                  };
                 }
               } catch {
                 // The tab may still be transitioning between eProcure pages.
               }
             }
+            if (!page && formPage) page = formPage;
 
             if (page) {
               const collectedRow = collected.find(

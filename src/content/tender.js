@@ -153,6 +153,45 @@ export function openTenderDeclaration() {
   return { ok: true };
 }
 
+export function openTenderDocuments() {
+  const link =
+    document.querySelector('a[href*="TenderDocViewLTM.jsp"]') ||
+    [...document.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent.trim().replace(/\s+/g, " ") === "Documents",
+    );
+  if (!link) return { ok: false, message: "Documents link not found." };
+  link.click();
+  return { ok: true };
+}
+
+export function openTenderFormLink() {
+  const rows = [...document.querySelectorAll("table tr td table tbody tr")];
+  const quotedPriceRow = rows.find((row) =>
+    row.textContent.trim().replace(/\s+/g, " ").toLowerCase().includes("tenderer's quoted price"),
+  );
+  const link = quotedPriceRow?.querySelector('td a[href*="ViewTenderCompleteFormLTM.jsp"], td a[href*="ViewGrandSummaryLTM.jsp"]')
+    || [...document.querySelectorAll(
+      'table tr td table tbody tr td a[href*="ViewTenderCompleteFormLTM.jsp"], table tr td table tbody tr td a[href*="ViewGrandSummaryLTM.jsp"]',
+    )].reverse()[0];
+  if (!link) return { ok: false, message: "Tender form view link not found." };
+  link.click();
+  return { ok: true };
+}
+
+export function openTenderNoticeSameTab() {
+  const link =
+    document.querySelector('a.action-button-viewTender') ||
+    [...document.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent.trim().replace(/\s+/g, " ") === "View Notice",
+    );
+  if (!link) return { ok: false, message: "View Notice link not found." };
+
+  const target = link.getAttribute("onclick")?.match(/window\.open\(\s*['"]([^'"]+)['"]/)?.[1];
+  if (!target) return { ok: false, message: "View Notice URL not found." };
+  window.location.href = new URL(target, window.location.href).href;
+  return { ok: true };
+}
+
 export function acceptTenderDeclaration() {
   // The declaration page renders <input type="submit" name="btnAgree" id="btnAgree" value="I Agree">
   // inside form#frmLotPckDocs; clicking it submits the form with btnAgree set.

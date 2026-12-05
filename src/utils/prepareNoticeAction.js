@@ -1,4 +1,4 @@
-import { openAllTenders } from "../content/prepareNotice.js";
+import { openAllTenders, openRestrictedTenders } from "../content/prepareNotice.js";
 import { getActiveTabSafe } from "./chrome.js";
 import { isSiteUrl } from "../config/site.js";
 
@@ -29,6 +29,36 @@ export async function clickAllTendersLink(tabId, filters) {
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
   return { ok: false, message: "All Tenders did not finish loading. Please try again." };
+}
+
+export async function clickRestrictedTendersLink(tabId, filters) {
+  const [execution] = await chrome.scripting.executeScript({
+    target: { tabId, frameIds: [0] },
+    func: openRestrictedTenders,
+    args: [filters],
+  });
+  const result = execution?.result;
+  if (!result?.ok) return result ?? { ok: false, message: "Could not open Restricted Tenders." };
+
+  // Clicking the site's link starts a full page navigation. Run the search
+  // after that navigation completes instead of relying on sessionStorage and
+  // a separately injected document-start handler to race the site's scripts.
+  if (result.searchStarted) return result;
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    const tab = await chrome.tabs.get(tabId);
+    // <a href="/tenderer/RestrictedTenders.jsp">Restricted Tenders</a>
+    if (tab.status === "complete" && tab.url?.includes("/tenderer/RestrictedTenders.jsp")) {
+      const [searchExecution] = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        func: openRestrictedTenders,
+        args: [filters],
+      });
+      return searchExecution?.result ?? { ok: false, message: "Could not search Restricted Tenders." };
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return { ok: false, message: "Restricted Tenders did not finish loading. Please try again." };
 }
 
 function setNoticeFilterOnPage(field, value) {
