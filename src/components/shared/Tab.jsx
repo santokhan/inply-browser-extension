@@ -25,7 +25,7 @@ export function TabsList({ children, className = "" }) {
   return (
     <div
       className={twMerge(
-        "flex border-b border-gray-200",
+        "flex min-w-0 overflow-x-auto border-b border-gray-200",
         className
       )}
     >
@@ -42,7 +42,7 @@ export function TabsTrigger({ value, children, className = "" }) {
     <button
       onClick={() => setValue(value)}
       className={twMerge(
-        "w-full px-3 py-1.5 text-sm transition-colors border-b-2 border-transparent font-medium whitespace-nowrap",
+        "shrink-0 px-3 py-1.5 text-sm transition-colors border-b-2 border-transparent font-medium whitespace-nowrap",
         "text-gray-600 rounded-t-xl",
         isActive ? "brand-gradient bg-primary-600 text-white" : "hover:text-black hover:bg-gray-200",
         className

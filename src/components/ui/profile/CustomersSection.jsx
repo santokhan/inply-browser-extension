@@ -1,4 +1,4 @@
-import { Megaphone, ShoppingBasket, Users } from "lucide-react";
+import { FileText, Megaphone, ShoppingBasket, Users } from "lucide-react";
 import SectionTitle from "../../shared/SectionTitle";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
@@ -33,6 +33,9 @@ function LoggedInCustomer({ customer }) {
             <TabsTrigger value="notice" className="inline-flex items-center justify-center gap-1.5">
               <Megaphone size={16} aria-hidden="true" /> Notice
             </TabsTrigger>
+            <TabsTrigger value="ltm" className="inline-flex items-center justify-center gap-1.5">
+              <FileText size={16} aria-hidden="true" /> LTM Form
+            </TabsTrigger>
             {import.meta.env.DEV && (
               <TabsTrigger value="test">Test</TabsTrigger>
             )}
@@ -49,7 +52,9 @@ function LoggedInCustomer({ customer }) {
           <div className="px-3">
             <TenderBasket customer={customer} />
           </div>
-          <section aria-labelledby="ltm-form-heading" className="mt-3 border-t border-gray-200 pt-3">
+        </TabsContent>
+        <TabsContent value="ltm">
+          <section aria-labelledby="ltm-form-heading" className="border-t border-gray-200 pt-3">
             <h3 id="ltm-form-heading" className="px-3 text-sm font-semibold text-gray-800">LTM Form</h3>
             <LtmForm />
             <LtmEncryptActions />
