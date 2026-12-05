@@ -6,7 +6,7 @@ export function resolveCustomerLogout(action = "inspectCustomerSession", expecte
   const link = [...document.querySelectorAll("a[href]")].find((anchor) => {
     try {
       const url = new URL(anchor.href, window.location.href);
-      return url.origin === window.location.origin && /(?:^|\/)logout(?:\.jsp)?\/?$/i.test(url.pathname);
+      return url.origin === window.location.origin && /logout/i.test(`${url.pathname}${url.search}${url.hash}`);
     } catch { return false; }
   });
   // Some authenticated pages render Logout as a JavaScript menu control.
@@ -18,7 +18,8 @@ export function resolveCustomerLogout(action = "inspectCustomerSession", expecte
       } catch { return false; }
     }
     const label = (element.textContent || element.value || element.getAttribute?.("aria-label") || "").replace(/\s+/g, " ").trim();
-    return /^log\s*out$/i.test(label);
+    const identity = [element.id, element.name, element.className].filter((value) => typeof value === "string").join(" ");
+    return /log[\s_-]*out/i.test(label) || /log[\s_-]*out/i.test(identity);
   });
   const loginForm = Boolean(document.querySelector('form#frmLogin input[name="emailId"]'));
   const hasLogoutControl = Boolean(control);
