@@ -37,6 +37,20 @@ const Header = () => {
 
                 <div className="ml-auto flex items-center gap-1">
                     <a
+                        href="https://tenddoo.netlify.app"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Visit the Tenddoo website"
+                        title="Visit the Tenddoo website"
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full p-1 text-xs font-semibold text-primary-700 transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                        </svg>
+                        <span>Website</span>
+                    </a>
+                    <a
                         href="https://pub-99cd8001e2ae4b74bd1690920c2c122a.r2.dev/TenddooSetup.exe"
                         target="_blank"
                         rel="noopener noreferrer"
