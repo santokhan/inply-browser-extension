@@ -4,7 +4,9 @@ import { twMerge } from "tailwind-merge";
 import { toast } from "react-toastify";
 import PageActionButton from "./PageActionButton";
 
-const PENDING_SIGN_ENCRYPT_SAVE_KEY = "pendingSignEncryptSave";
+// The Encrypt destination must resume through the Decrypt -> password ->
+// Encrypt & Save flow. The destination page does not contain a Sign button.
+const PENDING_DECRYPT_NAVIGATION_KEY = "pendingDecryptNavigation";
 const OPEN_ENCRYPT_COOLDOWN = 750;
 
 export function openPageLinkInPage(linkText) {
@@ -61,13 +63,13 @@ export default function OpenEncryptLink({
       setOpening(true);
       if (queueWorkflow) {
         await chrome.storage.local.set({
-          [PENDING_SIGN_ENCRYPT_SAVE_KEY]: { createdAt: Date.now() },
+          [PENDING_DECRYPT_NAVIGATION_KEY]: { createdAt: Date.now() },
         });
       }
       const result = await openPageLink(tab.id, linkText);
       if (!result?.ok) {
         if (queueWorkflow)
-          await chrome.storage.local.remove(PENDING_SIGN_ENCRYPT_SAVE_KEY);
+          await chrome.storage.local.remove(PENDING_DECRYPT_NAVIGATION_KEY);
         toast.info(
           result?.message || `No ${linkText} link was found on this page.`,
         );
@@ -75,7 +77,7 @@ export default function OpenEncryptLink({
     } catch (error) {
       if (queueWorkflow)
         await chrome.storage.local
-          .remove(PENDING_SIGN_ENCRYPT_SAVE_KEY)
+          .remove(PENDING_DECRYPT_NAVIGATION_KEY)
           .catch(() => {});
       console.error(error);
       toast.info("This page cannot be controlled by the extension.");
