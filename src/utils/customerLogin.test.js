@@ -26,7 +26,7 @@ function loginPage({ origin = "https://www.eprocure.gov.bd", action = "/LoginSrB
     querySelectorAll: () => challenge ? [captcha] : [],
   };
   globalThis.document = { querySelector: () => missing ? null : form, querySelectorAll: () => [] };
-  return { email, password, button, captcha };
+  return { email, password, button, captcha, form };
 }
 
 function browser() {
@@ -104,6 +104,29 @@ test("customer logout reports website failures", async () => {
   document.querySelectorAll = () => [{ href: "/Logout.jsp", click() { throw new Error("Website logout failed"); } }];
   chrome.tabs.query = async () => [{ id: 7 }];
   await assert.rejects(logoutCustomer(), /Website logout failed/);
+});
+
+test("customer logout checks the eProcure entry page from a public tender tab", async () => {
+  const page = loginPage();
+  browser();
+  let currentUrl = "https://www.eprocure.gov.bd/resources/common/ViewTender.jsp?id=1387799";
+  let signedIn = true;
+  let clicks = 0;
+  const control = { href: "/Logout.jsp", click() { clicks++; signedIn = false; } };
+  document.querySelector = () => currentUrl === SITE_ORIGIN + "/" ? page.form : null;
+  document.querySelectorAll = () => currentUrl === SITE_ORIGIN + "/" && signedIn ? [control] : [];
+  chrome.tabs.query = async () => [{ id: 7, active: true, url: currentUrl }];
+  chrome.tabs.get = async () => ({ id: 7, status: "complete", url: currentUrl });
+  chrome.tabs.update = async (tabId, options) => {
+    assert.equal(tabId, 7);
+    assert.deepEqual(options, { url: `${SITE_ORIGIN}/`, active: true });
+    currentUrl = options.url;
+    return { id: tabId, status: "complete", url: currentUrl };
+  };
+
+  assert.deepEqual(await logoutCustomer(), { ok: true });
+  assert.equal(clicks, 1);
+  assert.equal(signedIn, false);
 });
 
 test("customer logout runs in MAIN world even without a content-script listener", async () => {

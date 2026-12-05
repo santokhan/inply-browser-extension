@@ -51,6 +51,17 @@ export async function logoutCustomer() {
     await waitForLoginTab(tab.id);
     if (await logoutCustomerTab(tab.id)) return { ok: true };
     if ((await inspectCustomerLogout(tab.id)).loginForm) return { ok: true };
+
+    // Public tender pages do not expose either the authenticated menu or the
+    // login form. Navigate one eProcure tab to the site entry page so the
+    // shared session can be inspected before reporting that logout failed.
+    const currentTab = await chrome.tabs.get(tab.id);
+    if (currentTab.url && currentTab.url !== EPROCURE_URL) {
+      await chrome.tabs.update(tab.id, { url: EPROCURE_URL, active: true });
+      await waitForLoginTab(tab.id);
+      if (await logoutCustomerTab(tab.id)) return { ok: true };
+      if ((await inspectCustomerLogout(tab.id)).loginForm) return { ok: true };
+    }
   }
   throw new Error("Could not find the eProcure Logout control or login form in the open tabs.");
 }
