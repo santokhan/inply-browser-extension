@@ -37,7 +37,7 @@ const Header = () => {
 
                 <div className="ml-auto flex items-center gap-1">
                     <a
-                        href="https://drive.google.com/drive/folders/1tvWEgy3-Sl8Yz8Gi7NEA3GOL-GXHzL24?usp=sharing"
+                        href="https://pub-99cd8001e2ae4b74bd1690920c2c122a.r2.dev/TenddooSetup.exe"
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Download the free Windows desktop application"
