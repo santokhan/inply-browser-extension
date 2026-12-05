@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import PageActionButton from "./PageActionButton";
 
 const PENDING_SIGN_ENCRYPT_SAVE_KEY = "pendingSignEncryptSave";
+const OPEN_ENCRYPT_COOLDOWN = 750;
 
 export function openPageLinkInPage(linkText) {
   const anchor = [...document.querySelectorAll("a")].find(
@@ -82,7 +83,7 @@ export default function OpenEncryptLink({
       setOpening(false);
       window.setTimeout(() => {
         hoverCooldown.current = false;
-      }, 1500);
+      }, OPEN_ENCRYPT_COOLDOWN);
     }
   }
 
