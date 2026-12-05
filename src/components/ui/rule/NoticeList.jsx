@@ -57,7 +57,7 @@ export default function NoticeList({
             ) : (
               <button
                 type="button"
-                className="text-left text-xs font-medium text-gray-700 transition-colors hover:text-primary-700"
+                className="text-left text-base font-medium text-gray-700 transition-colors hover:text-primary-700"
                 onClick={() => onOpen(notice.id)}
               >
                 {notice.name || "Notice"}
