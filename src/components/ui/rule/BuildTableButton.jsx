@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, FileText, Table } from "lucide-react";
+import { Copy, Download, Table } from "lucide-react";
 import { toast } from "react-toastify";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db, tenantAuth } from "../../../firebase/config";
@@ -121,6 +121,7 @@ function createTableHtml(rows) {
     th:nth-child(7), td:nth-child(7) { width: 14%; }
     th { background: #f3f4f6; color: #374151; font-weight: 600; }
     tbody tr:nth-child(even) { background: #f9fafb; }
+    @page { size: landscape; margin: 12mm; }
     @media print { body { margin: 0; } }
   </style>
 </head>
@@ -157,7 +158,6 @@ export default function BuildTableButton({
   onCollectComplete,
   onSave,
   onCopyForDocuments,
-  onDownloadWord,
   showBuildButton = true,
 }) {
   const { recordCustomerLogin } = useCustomerSession();
@@ -583,15 +583,7 @@ export default function BuildTableButton({
           onClick={onCopyForDocuments}
           disabled={!table.rows.length}
         >
-          Copy for Docs
-        </button>
-        <button
-          type="button"
-          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
-          onClick={onDownloadWord}
-          disabled={!table.rows.length}
-        >
-          <FileText size={16} aria-hidden="true" /> Word
+          <Copy size={16} aria-hidden="true" /> Copy for Docs
         </button>
       </div>
     </div>

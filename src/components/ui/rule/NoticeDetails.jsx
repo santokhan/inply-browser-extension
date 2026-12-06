@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Sparkles, Trash2 } from "lucide-react";
-import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import BuildTableButton from "./BuildTableButton";
 
 export default function NoticeDetails({
@@ -22,72 +21,144 @@ export default function NoticeDetails({
     ),
     [tenders],
   );
-  async function downloadNotice() {
-    const tenderFields = [
-      ["Tender ID", "tenderID"],
-      ["Procurement Nature", "procurementNature"],
-      ["Title", "title"],
-      ["Ministry", "ministry"],
-      ["Division", "division"],
-      ["Organization", "organization"],
-      ["Procuring Entity", "pe"],
-      ["Procurement Type", "procurementType"],
-      ["Procurement Method", "procurementMethod"],
-      ["Publishing Date", "publishingDate"],
-      ["Closing Date", "closingDate"],
-      ["Price", "price"],
-      ["Security", "security"],
-      ["Credit", "credit"],
-      ["Estimated Cost", "estimatedCost"],
-    ];
-    const children = [
-      new Paragraph({ text: notice.name || "Notice", heading: HeadingLevel.TITLE }),
-    ];
-
-    tenders.forEach(([tenderId, details], index) => {
+  function downloadNoticePdf() {
+    const rows = tenders.map(([tenderId, details], index) => {
       const saved = details?.collectedData ?? details ?? {};
       const tenderRows = Array.isArray(saved.rows)
         ? saved.rows
         : [saved.rows ? Object.values(saved.rows)[0] : saved];
       const tenderData = tenderRows[0] || {};
       const id = tenderData.tenderID || tenderId;
-      children.push(
-        new Paragraph({
-          text: `Tender ${index + 1} - ${id}`,
-          heading: HeadingLevel.HEADING_1,
-        }),
-      );
-      for (const [label, key] of tenderFields) {
-        const value = key === "tenderID" ? id : tenderData[key];
-        children.push(
-          new Paragraph({
-            children: [
-              new TextRun({ text: `${label}: `, bold: true }),
-              new TextRun(String(value ?? "N/A")),
-            ],
-          }),
-        );
-      }
+      return [
+        index + 1,
+        id,
+        `${tenderData.procurementNature || ""}\n${tenderData.title || ""}`,
+        [tenderData.ministry, tenderData.division, tenderData.organization, tenderData.pe].filter(Boolean).join("\n"),
+        [tenderData.procurementType, tenderData.procurementMethod].filter(Boolean).join("\n"),
+        [tenderData.publishingDate, tenderData.closingDate].filter(Boolean).join("\n"),
+        [
+          ["Price", tenderData.price],
+          ["Security", tenderData.security],
+          ["Credit", tenderData.credit],
+          ["EST", tenderData.estimatedCost],
+        ].map(([label, value]) => `${label}: ${value ?? "-"}`).join("\n"),
+      ];
     });
+    const headers = [
+      "S. No.", "Tender/Proposal ID", "Procurement Nature, Title",
+      "Ministry, Division, Organization, PE", "Type, Method",
+      "Publishing Date, Closing Date", "Financial Details",
+    ];
 
-    if (!tenders.length) {
-      children.push(new Paragraph({ text: "No tender details are available." }));
+    const safeText = (value) => String(value)
+      .replace(/[^\x20-\x7E]/g, "?")
+      .replace(/\\/g, "\\\\")
+      .replace(/\(/g, "\\(")
+      .replace(/\)/g, "\\)");
+    const wrap = (value, width) => {
+      const words = safeText(value).split(/\s+/);
+      const wrapped = [];
+      let line = "";
+      for (const word of words) {
+        if (!line) line = word;
+        else if ((line.length + word.length + 1) <= width) line += ` ${word}`;
+        else { wrapped.push(line); line = word; }
+      }
+      if (line) wrapped.push(line);
+      return wrapped.length ? wrapped : [""];
+    };
+    const pageWidth = 792;
+    const pageHeight = 612;
+    const margin = 28;
+    const columnWidths = [34, 76, 126, 132, 82, 104, 182];
+    const rowHeight = (values) => Math.max(...values.map((value, index) =>
+      Math.max(...String(value).split("\n").map((part) => wrap(part, Math.max(8, Math.floor(columnWidths[index] / 5.4))).length)),
+    )) * 10 + 8;
+    const pages = [];
+    let pageRows = [];
+    let usedHeight = 0;
+    const headerHeight = 34;
+    for (const row of rows) {
+      const height = rowHeight(row);
+      if (pageRows.length && usedHeight + height > 500) {
+        pages.push(pageRows);
+        pageRows = [];
+        usedHeight = 0;
+      }
+      pageRows.push(row);
+      usedHeight += height;
     }
-
-    const wordDocument = new Document({ sections: [{ children }] });
-    const blob = await Packer.toBlob(wordDocument);
+    pages.push(pageRows);
+    if (!rows.length) pages[0] = [["", "", "No tender details are available.", "", "", "", ""]];
+    const objects = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ];
+    const pageObjectNumbers = [];
+    pages.forEach((pageRows, pageIndex) => {
+      const content = ["0.75 w", "BT", "/F1 9 Tf", `${margin} ${pageHeight - margin - 18} Td`, `(${safeText(notice.name || "Notice")}) Tj`, "ET"];
+      let y = pageHeight - margin - 34;
+      const drawRow = (values, height, header = false) => {
+        let x = margin;
+        content.push("0.75 w");
+        for (const width of columnWidths) {
+          content.push(`${x} ${y - height} ${width} ${height} re S`);
+          x += width;
+        }
+        x = margin;
+        values.forEach((value, index) => {
+          const parts = String(value).split("\n").flatMap((part) => wrap(part, Math.max(8, Math.floor(columnWidths[index] / 5.4))));
+          content.push("BT", `/F1 ${header ? 8 : 7} Tf`, `${x + 3} ${y - 11} Td`);
+          parts.forEach((part, lineIndex) => {
+            if (lineIndex) content.push("0 -9 Td");
+            content.push(`(${safeText(part)}) Tj`);
+          });
+          content.push("ET");
+          x += columnWidths[index];
+        });
+        y -= height;
+      };
+      drawRow(headers, headerHeight, true);
+      pageRows.forEach((row) => drawRow(row, rowHeight(row)));
+      if (pageIndex < pages.length - 1) content.push("BT", "/F1 7 Tf", `${pageWidth - 70} 18 Td`, `(${pageIndex + 1}) Tj`, "ET");
+      const contentText = content.join("\n");
+      const contentObjectNumber = objects.length + 1;
+      objects.push(`<< /Length ${contentText.length} >>\nstream\n${contentText}\nendstream`);
+      const pageObjectNumber = objects.length + 1;
+      objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObjectNumber} 0 R >>`);
+      pageObjectNumbers.push(pageObjectNumber);
+    });
+    objects[1] = `<< /Type /Pages /Kids [${pageObjectNumbers.map((number) => `${number} 0 R`).join(" ")}] /Count ${pageObjectNumbers.length} >>`;
+    const encoder = new TextEncoder();
+    const chunks = ["%PDF-1.4\n"];
+    const offsets = [0];
+    let byteLength = encoder.encode(chunks[0]).length;
+    objects.forEach((object, index) => {
+      offsets[index + 1] = byteLength;
+      const chunk = `${index + 1} 0 obj\n${object}\nendobj\n`;
+      chunks.push(chunk);
+      byteLength += encoder.encode(chunk).length;
+    });
+    const xrefOffset = byteLength;
+    chunks.push(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`);
+    for (let index = 1; index <= objects.length; index += 1) {
+      chunks.push(`${String(offsets[index]).padStart(10, "0")} 00000 n \n`);
+    }
+    chunks.push(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+    const blob = new Blob(chunks, { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     const safeName = (notice.name || "notice")
       .replace(/[<>:\"/\\|?*\u0000-\u001F]/g, "-")
       .trim();
     link.href = url;
-    link.download = `${safeName || "notice"}.docx`;
+    link.download = `${safeName || "notice"}.pdf`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
-  async function copyNoticeForWord() {
+  async function copyNoticeForDocuments() {
     const escapeHtml = (value) =>
       String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -169,7 +240,7 @@ export default function NoticeDetails({
           "text/plain": new Blob([plainText], { type: "text/plain" }),
         }),
       ]);
-      setCopyStatus("Copied. Paste into Word or Google Docs.");
+      setCopyStatus("Copied. Paste into a document editor.");
     } catch {
       setCopyStatus("Could not copy. Check clipboard access and try again.");
     }
@@ -269,8 +340,7 @@ export default function NoticeDetails({
         onSave={(tenderId, data) =>
           onSaveTenderResults(notice.id, tenderId, data)
         }
-        onCopyForDocuments={copyNoticeForWord}
-        onDownloadWord={downloadNotice}
+        onCopyForDocuments={copyNoticeForDocuments}
         showBuildButton={false}
       />
       {copyStatus && (
