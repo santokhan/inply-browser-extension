@@ -253,9 +253,9 @@ export default function NoticeDetails({
           {tenders.map(([id, details]) => (
             <li
               key={id}
-              className="flex items-center gap-2 rounded bg-gray-50 p-2 text-gray-600"
+              className="flex items-center gap-2 rounded bg-gray-50 px-2 py-1"
             >
-              <div className="min-w-0 flex-1 text-base font-semibold">Tender {id}</div>
+              <div className="min-w-0 flex-1 text-base font-semibold">ID {id}</div>
               <button
                 type="button"
                 className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
