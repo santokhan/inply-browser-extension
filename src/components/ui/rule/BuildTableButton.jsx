@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Copy, Download, Table } from "lucide-react";
+import { Sparkles, Table, Trash2 } from "lucide-react";
+import CopyForDocumentsButton from "./CopyForDocumentsButton";
+import DownloadTableHtml from "./DownloadTableHtml";
 import { toast } from "react-toastify";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db, tenantAuth } from "../../../firebase/config";
@@ -81,7 +83,7 @@ function initialTable(tenderIds, savedDataByTender = {}) {
   };
 }
 
-function createTableHtml(rows) {
+/* function createTableHtml(rows) {
   const escapeHtml = (value) => String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -92,7 +94,9 @@ function createTableHtml(rows) {
   const htmlRows = rows.map((row, index) => `
       <tr>
         <td>${index + 1}</td>
-        <td>${escapeHtml(row.tenderID)}</td>
+        <td>
+          <div>${escapeHtml(row.tenderID)}</div>
+        </td>
         <td><strong>${escapeHtml(row.procurementNature)}</strong>${row.title ? `<br>${escapeHtml(row.title)}` : ""}</td>
         <td>${[row.ministry, row.division, row.organization, row.pe].map(escapeHtml).filter(Boolean).join("<br>")}</td>
         <td>${[row.procurementType, row.procurementMethod].map(escapeHtml).filter(Boolean).join("<br>")}</td>
@@ -147,7 +151,7 @@ function downloadTableHtml(rows) {
   link.download = "tender-results.html";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+} */
 
 const NOTICE_GATHER_TAB_KEY = "noticeGatherTabId";
 
@@ -157,7 +161,11 @@ export default function BuildTableButton({
   collectRequest,
   onCollectComplete,
   onSave,
-  onCopyForDocuments,
+  notice,
+  tenders,
+  onGatherTender,
+  onDeleteTender,
+  collectingTenderId = "",
   showBuildButton = true,
 }) {
   const { recordCustomerLogin } = useCustomerSession();
@@ -521,7 +529,31 @@ export default function BuildTableButton({
               table.rows.map((row, rowIndex) => (
                 <tr key={rowIndex} className="border-t border-gray-200">
                   <td className="px-2 py-1.5">{rowIndex + 1}</td>
-                  <td className="px-2 py-1.5">{row.tenderID}</td>
+                  <td className="px-2 py-1.5">
+                    <div className="text-sm font-bold">{row.tenderID}</div>
+                    <div className="mt-1 flex gap-1">
+                      <button
+                        type="button"
+                        className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
+                        aria-label={`Gather notice information for tender ${row.tenderID}`}
+                        onClick={() => onGatherTender?.(row.tenderID)}
+                        disabled={!onGatherTender || Boolean(collectingTenderId)}
+                      >
+                        <Sparkles size={14} aria-hidden="true" />
+                        {collectingTenderId === row.tenderID ? "Gathering..." : "Gather"}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary shrink-0 p-1"
+                        aria-label={`Remove tender ${row.tenderID}`}
+                        title={`Remove tender ${row.tenderID}`}
+                        onClick={() => onDeleteTender?.(row.tenderID)}
+                        disabled={!onDeleteTender}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
                   <td className="px-2 py-1.5">
                     <strong>{row.procurementNature}</strong>,
                     <br />{row.title}
@@ -569,22 +601,8 @@ export default function BuildTableButton({
         </table>
       </div>
       <div className="flex w-full flex-nowrap gap-2">
-        <button
-          type="button"
-          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
-          onClick={() => downloadTableHtml(table.rows)}
-          disabled={!table.rows.length}
-        >
-          <Download size={16} aria-hidden="true" /> HTML
-        </button>
-        <button
-          type="button"
-          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
-          onClick={onCopyForDocuments}
-          disabled={!table.rows.length}
-        >
-          <Copy size={16} aria-hidden="true" /> Copy for Docs
-        </button>
+        <DownloadTableHtml rows={table.rows} />
+        <CopyForDocumentsButton notice={notice} tenders={tenders} />
       </div>
     </div>
   );

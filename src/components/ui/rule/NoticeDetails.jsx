@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Sparkles, Trash2 } from "lucide-react";
 import BuildTableButton from "./BuildTableButton";
 
 export default function NoticeDetails({
@@ -176,7 +175,7 @@ export default function NoticeDetails({
       const id = tenderData.tenderID || tenderId;
       const values = [
         index + 1,
-        id,
+        escapeHtml(id),
         `${escapeHtml(tenderData.procurementNature || "")}${tenderData.title ? `<br>${escapeHtml(tenderData.title)}` : ""}`,
         [tenderData.ministry, tenderData.division, tenderData.organization, tenderData.pe]
           .filter(Boolean)
@@ -201,7 +200,7 @@ export default function NoticeDetails({
           .join("<br>"),
       ];
       return `<tr>${values
-        .map((value, cellIndex) => `<td style="border:1px solid #999;padding:6px;vertical-align:top">${cellIndex === 2 || cellIndex > 2 ? value : escapeHtml(value)}</td>`)
+        .map((value, cellIndex) => `<td style="border:1px solid #999;padding:6px;vertical-align:top">${cellIndex >= 1 ? value : escapeHtml(value)}</td>`)
         .join("")}</tr>`;
     });
     const headers = [
@@ -248,43 +247,6 @@ export default function NoticeDetails({
 
   return (
     <section className="space-y-3">
-      {tenders.length ? (
-        <ul className="space-y-2">
-          {tenders.map(([id, details]) => (
-            <li
-              key={id}
-              className="flex items-center gap-2 rounded bg-gray-50 px-2 py-1"
-            >
-              <div className="min-w-0 flex-1 text-base font-semibold">ID {id}</div>
-              <button
-                type="button"
-                className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
-                aria-label={`Gather notice information for tender ${id}`}
-                disabled={Boolean(collectingTenderId)}
-                onClick={() => {
-                  setCollectingTenderId(id);
-                  setCollectRequest({ id, key: Date.now() });
-                }}
-              >
-                <Sparkles size={14} aria-hidden="true" />
-                {collectingTenderId === id ? "Gathering..." : "Gather"}
-              </button>
-              <button
-                type="button"
-                className="secondary shrink-0 p-1"
-                aria-label={`Remove tender ${id}`}
-                title={`Remove tender ${id}`}
-                onClick={() => onRemoveTender(notice.id, id)}
-              >
-                <Trash2 size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs text-gray-500">No tender IDs added.</p>
-      )}
-
       <div className="flex items-center gap-2">
         {newTenderIds.map((id, index) => (
           <form
@@ -340,7 +302,14 @@ export default function NoticeDetails({
         onSave={(tenderId, data) =>
           onSaveTenderResults(notice.id, tenderId, data)
         }
-        onCopyForDocuments={copyNoticeForDocuments}
+        onGatherTender={(id) => {
+          setCollectingTenderId(id);
+          setCollectRequest({ id, key: Date.now() });
+        }}
+        onDeleteTender={(id) => onRemoveTender(notice.id, id)}
+        collectingTenderId={collectingTenderId}
+        notice={notice}
+        tenders={tenders}
         showBuildButton={false}
       />
       {copyStatus && (
