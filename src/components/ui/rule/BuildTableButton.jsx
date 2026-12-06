@@ -173,15 +173,18 @@ export default function BuildTableButton({
 
   async function buildTable(tenderIdsToCollect = tenderIds) {
     if (building) return;
-    if (!tenderIdsToCollect.length) {
+    const normalizedTenderIds = tenderIdsToCollect
+      .map((id) => String(id ?? "").trim())
+      .filter(Boolean);
+    if (!normalizedTenderIds.length) {
       toast.info("Add a tender ID to this notice first.");
       return;
     }
 
-    const collectingSingleTender = tenderIdsToCollect.length === 1;
+    const collectingSingleTender = normalizedTenderIds.length === 1;
     setBuilding(true);
     setBuildStage(collectingSingleTender ? "Collecting..." : "Signing in...");
-    if (!collectingSingleTender) setTable(initialTable(tenderIds));
+    if (!collectingSingleTender) setTable(initialTable(normalizedTenderIds));
     try {
       const tenantUid = tenantAuth.currentUser?.uid;
       if (!tenantUid) throw new Error("Sign in to Tenddoo before building the table.");
@@ -251,7 +254,7 @@ export default function BuildTableButton({
       const collected = [];
       const missing = [];
       let lastCollectedTenderId = "";
-      for (const tenderId of tenderIdsToCollect) {
+      for (const tenderId of normalizedTenderIds) {
         const search = await clickRestrictedTendersLink(tab.id, { tenderId });
         if (!search?.ok) {
           missing.push(tenderId);
@@ -459,9 +462,10 @@ export default function BuildTableButton({
           }
         }
       }
-      if (missing.length) {
+      if (missing.filter(Boolean).length) {
+        const missingTenderIds = missing.filter(Boolean);
         toast.info(
-          `No result found for tender ID${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}.`,
+          `No result found for tender ID${missingTenderIds.length > 1 ? "s" : ""}: ${missingTenderIds.join(", ")}.`,
         );
       }
     } catch (error) {

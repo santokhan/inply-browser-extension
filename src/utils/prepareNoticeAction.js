@@ -49,12 +49,29 @@ export async function clickRestrictedTendersLink(tabId, filters) {
     const tab = await chrome.tabs.get(tabId);
     // <a href="/tenderer/RestrictedTenders.jsp">Restricted Tenders</a>
     if (tab.status === "complete" && tab.url?.includes("/tenderer/RestrictedTenders.jsp")) {
-      const [searchExecution] = await chrome.scripting.executeScript({
-        target: { tabId, frameIds: [0] },
-        func: openRestrictedTenders,
-        args: [filters],
-      });
-      return searchExecution?.result ?? { ok: false, message: "Could not search Restricted Tenders." };
+      try {
+        const [searchExecution] = await chrome.scripting.executeScript({
+          target: { tabId, frameIds: [0] },
+          func: openRestrictedTenders,
+          args: [filters],
+        });
+        const searchResult = searchExecution?.result;
+        if (searchResult?.ok && searchResult.searchStarted) return searchResult;
+        if (searchResult?.message === "The eGP search form is not ready."
+          || searchResult?.message === "The eGP Search button is not available.") {
+          // The document may report complete before the portal finishes
+          // rendering its legacy form. Keep retrying the same page.
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          continue;
+        }
+        if (searchResult && !searchResult.retryable) {
+          return searchResult;
+        }
+      } catch (error) {
+        if (!/frame.*removed|document.*unloaded|message port closed|message channel closed/i.test(error.message)) {
+          throw error;
+        }
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
