@@ -362,19 +362,8 @@ export default function TenderBasket({ customer }) {
               placeholder="Search saved IDs"
               aria-label="Search tender basket by ID"
               disabled={busy || loading || tenderIds.length === 0}
-              className="default pl-9! pr-9! bg-gray-50 focus:bg-white"
+              className="default pl-9! bg-gray-50 focus:bg-white"
             />
-            {basketSearch && (
-              <button
-                type="button"
-                onClick={() => setBasketSearch("")}
-                aria-label="Clear tender ID search"
-                title="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700"
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            )}
           </label>
         </div>
 
