@@ -199,6 +199,7 @@ export async function enrollTender(tabId, tenderId) {
   const steps = [openTenderDashboard, openTenderDeclaration];
   let step = 0;
   let lastResult = null;
+  let dashboardClickedFrom = null;
   await new Promise((resolve) => setTimeout(resolve, 300));
   while (Date.now() < deadline) {
     const tab = await chrome.tabs.get(tabId);
@@ -208,10 +209,20 @@ export async function enrollTender(tabId, tenderId) {
         // Last step: click "I Agree" (#btnAgree), which submits the declaration form.
         const accepted = await run(acceptTenderDeclaration);
         if (accepted?.ok) return { ok: true, message: `Tender ${normalizeTenderId(tenderId)} enrollment completed.` };
-        lastResult = accepted;
+        // The page has finished loading, so a missing button will not appear
+        // later; fail now instead of retrying until the deadline. A null result
+        // means the script could not be injected, which is still retried.
+        if (accepted) return { ok: false, message: accepted.message };
       } else if (step < steps.length) {
         const result = await run(steps[step]);
+        // Once the dashboard itself has loaded, a missing "Tender Docs." link
+        // (and so no "I Agree" page) will not appear later; fail now. The URL
+        // check makes sure we are past the search page the click started from.
+        if (step === 1 && result && !result.ok && tab.url !== dashboardClickedFrom) {
+          return { ok: false, message: result.message };
+        }
         if (result?.ok) {
+          if (step === 0) dashboardClickedFrom = tab.url;
           step += 1;
           lastResult = null;
           // Give the click time to start navigation before checking load state.

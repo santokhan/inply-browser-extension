@@ -9,6 +9,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 import { Bot, Search, ShoppingBasket, Trash2, UserPlus, X } from "lucide-react";
+import { toast } from "react-toastify";
 import { db, tenantAuth } from "../../../../firebase/config";
 import {
   tenantCustomerPath,
@@ -287,7 +288,7 @@ export default function TenderBasket({ customer }) {
       onCompleted?.();
       setMessage(result.message);
     } catch (err) {
-      setError(err.message || "Could not enroll this tender.");
+      toast.error(err.message || "Could not enroll this tender.");
     } finally {
       pending.current = false;
       setOpening(false);
