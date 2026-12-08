@@ -21,11 +21,14 @@ export async function readTenderResult(tenderId) {
       )
         .split(",")
         .map((value) => value.trim());
-      const [procurementNature = "", title = ""] = (
-        natureCell?.innerText.replace(/\s+/g, " ").trim() || ""
-      )
-        .split(",")
-        .map((value) => value.trim());
+      // Only the first comma separates nature from title; the title itself
+      // may contain commas and must be kept whole.
+      const natureText = natureCell?.innerText.replace(/\s+/g, " ").trim() || "";
+      const natureEnd = natureText.indexOf(",");
+      const procurementNature = (
+        natureEnd === -1 ? natureText : natureText.slice(0, natureEnd)
+      ).trim();
+      const title = natureEnd === -1 ? "" : natureText.slice(natureEnd + 1).trim();
       const [ministry = "", division = "", organization = "", pe = ""] = (
         organizationCell?.innerText.replace(/\s+/g, " ").trim() || ""
       )
