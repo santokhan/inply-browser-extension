@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$version = '1.1.12'
+$version = '1.1.13'
 $zipName = "tenddoo-$version.zip"
 $url = "https://github.com/santokhan/download/raw/refs/heads/main/$zipName"
 $tempDir = Join-Path $env:TEMP 'tenddoo-extension-install'

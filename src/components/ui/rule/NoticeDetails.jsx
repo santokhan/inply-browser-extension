@@ -33,7 +33,6 @@ export default function NoticeDetails({
         id,
         `${tenderData.procurementNature || ""}\n${tenderData.title || ""}`,
         [tenderData.ministry, tenderData.division, tenderData.organization, tenderData.pe].filter(Boolean).join("\n"),
-        [tenderData.procurementType, tenderData.procurementMethod].filter(Boolean).join("\n"),
         [tenderData.publishingDate, tenderData.closingDate].filter(Boolean).join("\n"),
         [
           ["Price", tenderData.price],
@@ -45,7 +44,7 @@ export default function NoticeDetails({
     });
     const headers = [
       "S. No.", "Tender/Proposal ID", "Procurement Nature, Title",
-      "Ministry, Division, Organization, PE", "Type, Method",
+      "Ministry, Division, Organization, PE",
       "Publishing Date, Closing Date", "Financial Details",
     ];
 
@@ -69,7 +68,7 @@ export default function NoticeDetails({
     const pageWidth = 792;
     const pageHeight = 612;
     const margin = 28;
-    const columnWidths = [34, 76, 126, 132, 82, 104, 182];
+    const columnWidths = [34, 76, 167, 173, 104, 182];
     const rowHeight = (values) => Math.max(...values.map((value, index) =>
       Math.max(...String(value).split("\n").map((part) => wrap(part, Math.max(8, Math.floor(columnWidths[index] / 5.4))).length)),
     )) * 10 + 8;
@@ -88,7 +87,7 @@ export default function NoticeDetails({
       usedHeight += height;
     }
     pages.push(pageRows);
-    if (!rows.length) pages[0] = [["", "", "No tender details are available.", "", "", "", ""]];
+    if (!rows.length) pages[0] = [["", "", "No tender details are available.", "", "", ""]];
     const objects = [
       "<< /Type /Catalog /Pages 2 0 R >>",
       "",
@@ -181,10 +180,6 @@ export default function NoticeDetails({
           .filter(Boolean)
           .map(escapeHtml)
           .join("<br>"),
-        [tenderData.procurementType, tenderData.procurementMethod]
-          .filter(Boolean)
-          .map(escapeHtml)
-          .join("<br>"),
         [tenderData.publishingDate, tenderData.closingDate]
           .filter(Boolean)
           .map(escapeHtml)
@@ -208,7 +203,6 @@ export default function NoticeDetails({
       "Tender/Proposal ID",
       "Procurement Nature, Title",
       "Ministry, Division, Organization, PE",
-      "Type, Method",
       "Publishing Date, Closing Date",
       "Financial Details",
     ];

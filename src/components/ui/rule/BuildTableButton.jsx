@@ -519,7 +519,6 @@ export default function BuildTableButton({
                 Procurement Nature, <br/>Title
               </th>
               <th className="w-48 px-2 py-1.5 font-medium">Ministry, Division, <br/>Organization, PE</th>
-              <th className="w-32 px-2 py-1.5 font-medium">Type, <br/>Method</th>
               <th className="w-40 px-2 py-1.5 font-medium">Publishing Date, <br /> Closing Date</th>
               <th className="w-48 px-2 py-1.5 font-medium">Financial Details</th>
             </tr>
@@ -565,10 +564,6 @@ export default function BuildTableButton({
                     <br />{row.pe}
                   </td>
                   <td className="px-2 py-1.5">
-                    {row.procurementType},
-                    <br />{row.procurementMethod}
-                  </td>
-                  <td className="px-2 py-1.5">
                     {row.publishingDate},
                     <br />{row.closingDate}
                   </td>
@@ -592,7 +587,7 @@ export default function BuildTableButton({
               ))
             ) : (
               <tr className="border-t border-gray-200">
-                <td colSpan={7} className="px-2 py-1.5">
+                <td colSpan={6} className="px-2 py-1.5">
                   Add a tender ID to this notice.
                 </td>
               </tr>

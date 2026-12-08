@@ -16,7 +16,6 @@ function createTableHtml(rows) {
         </td>
         <td><strong>${escapeHtml(row.procurementNature)}</strong>${row.title ? `<br>${escapeHtml(row.title)}` : ""}</td>
         <td>${[row.ministry, row.division, row.organization, row.pe].map(escapeHtml).filter(Boolean).join("<br>")}</td>
-        <td>${[row.procurementType, row.procurementMethod].map(escapeHtml).filter(Boolean).join("<br>")}</td>
         <td>${[row.publishingDate, row.closingDate].map(escapeHtml).filter(Boolean).join("<br>")}</td>
         <td><strong>Price:</strong> ${escapeHtml(row.price ?? dash)}<br><strong>Security:</strong> ${escapeHtml(row.security || dash)}<br><strong>Credit:</strong> ${escapeHtml(row.credit || dash)}<br><strong>EST:</strong> ${escapeHtml(row.estimatedCost || dash)}</td>
       </tr>`).join("");
@@ -34,12 +33,11 @@ function createTableHtml(rows) {
     table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
     th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
     th:nth-child(1), td:nth-child(1) { width: 5%; }
-    th:nth-child(2), td:nth-child(2) { width: 12%; }
-    th:nth-child(3), td:nth-child(3) { width: 22%; }
-    th:nth-child(4), td:nth-child(4) { width: 22%; }
-    th:nth-child(5), td:nth-child(5) { width: 12%; }
-    th:nth-child(6), td:nth-child(6) { width: 13%; }
-    th:nth-child(7), td:nth-child(7) { width: 14%; }
+    th:nth-child(2), td:nth-child(2) { width: 13%; }
+    th:nth-child(3), td:nth-child(3) { width: 26%; }
+    th:nth-child(4), td:nth-child(4) { width: 26%; }
+    th:nth-child(5), td:nth-child(5) { width: 14%; }
+    th:nth-child(6), td:nth-child(6) { width: 16%; }
     th { background: #f3f4f6; color: #374151; font-weight: 600; }
     tbody tr:nth-child(even) { background: #f9fafb; }
     @page { size: landscape; margin: 12mm; }
@@ -50,7 +48,7 @@ function createTableHtml(rows) {
   <h1>Tender Results</h1>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>S. No.</th><th>Tender/Proposal ID</th><th>Procurement Nature, <br>Title</th><th>Ministry, Division, <br>Organization, PE</th><th>Type,<br>Method</th><th>Publishing Date, <br>Closing Date</th><th>Financial Details</th></tr></thead>
+      <thead><tr><th>S. No.</th><th>Tender/Proposal ID</th><th>Procurement Nature, <br>Title</th><th>Ministry, Division, <br>Organization, PE</th><th>Publishing Date, <br>Closing Date</th><th>Financial Details</th></tr></thead>
       <tbody>${htmlRows}</tbody>
     </table>
   </div>
