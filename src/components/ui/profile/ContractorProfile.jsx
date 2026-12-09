@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Building2, Check, Copy, KeyRound, Landmark, Mail, MapPin } from "lucide-react";
+import { Building2, Check, Copy, KeyRound, Landmark, LogIn, Mail, MapPin } from "lucide-react";
 import useCustomerSession from "../../../hooks/useCustomerSession";
+import useContractorLogin from "../../../hooks/useContractorLogin";
 import { getCustomerInitial } from "./CustomerCard";
 
 const SECTIONS = [
@@ -105,9 +106,16 @@ function FieldRow({ label, Icon, value, secret = false }) {
   );
 }
 
-export default function ContractorProfile({ customer }) {
+/** `loginReady` is false until the saved record (with the password) has loaded. */
+export default function ContractorProfile({ customer, loginReady = true }) {
   const { currentCustomer } = useCustomerSession();
-  const active = Boolean(customer?.id) && currentCustomer?.id === customer.id;
+  const { login, loggingInId } = useContractorLogin();
+  const email = customer?.email?.trim().toLowerCase();
+  // Same rule as the contractor card: the active session matches by login email.
+  const active = Boolean(customer?.id) && (currentCustomer?.id === customer.id
+    || (Boolean(email) && currentCustomer?.email?.trim().toLowerCase() === email));
+  const loggingIn = loggingInId === customer?.id;
+  const loginDisabled = !loginReady || loggingInId !== null || !customer?.email || !customer?.password;
   const completed = ALL_FIELDS.filter(({ key }) => customer?.[key]?.trim()).length;
   const percent = Math.round((completed / ALL_FIELDS.length) * 100);
   const name = customer?.businessName?.trim() || "Unnamed contractor";
@@ -118,11 +126,28 @@ export default function ContractorProfile({ customer }) {
         <div className="flex items-center gap-3 px-3 py-3">
           <Avatar customer={customer} />
           <div className="min-w-0 flex-1">
+            {active && (
+              <span className="mb-1 inline-block rounded bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">
+                Active in extension
+              </span>
+            )}
             <h3 id="contractor-profile-heading" className="wrap-break-word text-lg font-semibold leading-snug tracking-tight text-gray-900">
               {name}
             </h3>
             {customer?.email && <p className="mt-0.5 break-all text-sm text-gray-500">{customer.email}</p>}
           </div>
+        </div>
+        <div className="border-t border-gray-100 px-3 py-2.5">
+          <button
+            type="button"
+            onClick={() => login(customer)}
+            disabled={loginDisabled}
+            aria-label={`Log in to eProcure as ${customer?.email || name}`}
+            title={!customer?.email || (loginReady && !customer?.password) ? "Add the login email and password to log in" : undefined}
+            className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg brand-gradient bg-primary-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary-600"
+          >
+            <LogIn size={14} aria-hidden="true" /> {loggingIn ? "Opening eProcure…" : "Login"}
+          </button>
         </div>
       </section>
 

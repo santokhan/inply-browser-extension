@@ -2,7 +2,7 @@ import {
   tenantCustomersPath,
   tenantCustomerPath,
 } from "../../../data/tenantCustomerPaths.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   addDoc,
   collection,
@@ -14,11 +14,10 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { Eye, EyeOff, Plus, RotateCw, Search, X } from "lucide-react";
-import { toast } from "react-toastify";
 import { twMerge } from "tailwind-merge";
 import { tenantAuth, db } from "../../../firebase/config";
-import { CUSTOMER_LOGIN_ACTION } from "../../../utils/customerLogin";
 import useCustomerSession from "../../../hooks/useCustomerSession";
+import useContractorLogin from "../../../hooks/useContractorLogin";
 import CustomerCard from "./CustomerCard";
 import { useLocation } from "wouter";
 
@@ -36,7 +35,8 @@ function customersCollection(tenantUid) {
 }
 
 export default function CustomerAccounts() {
-  const { currentCustomer, recordCustomerLogin } = useCustomerSession();
+  const { currentCustomer } = useCustomerSession();
+  const { login, loggingInId } = useContractorLogin();
   const [, navigate] = useLocation();
   const [customers, setCustomers] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -49,8 +49,6 @@ export default function CustomerAccounts() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [loggingInId, setLoggingInId] = useState(null);
-  const loginPending = useRef(false);
 
   const loadCustomers = useCallback(async () => {
     const tenant = tenantAuth.currentUser;
@@ -224,40 +222,11 @@ export default function CustomerAccounts() {
   }
 
   async function loginCustomer(item) {
-    if (loginPending.current) return;
-    loginPending.current = true;
-    setLoggingInId(item.id);
     setError("");
     setMessage("");
-    try {
-      const tenantUid = tenantAuth.currentUser?.uid;
-      if (!tenantUid)
-        throw new Error("Sign in again before logging in a customer.");
-      const result = await chrome.runtime.sendMessage({
-        action: CUSTOMER_LOGIN_ACTION,
-        email: item.email,
-        password: item.password,
-      });
-      if (!result?.ok)
-        throw new Error(
-          result?.message || "Could not start the customer login.",
-        );
-      if (!result.submitted) {
-        toast.info(result.message);
-        return;
-      }
-      if (tenantAuth.currentUser?.uid !== tenantUid)
-        throw new Error("Sign in again before selecting a customer.");
-      await recordCustomerLogin(item, result);
-      setMessage(result.message);
-    } catch (err) {
-      const message = err.message || "Customer login failed. Try again.";
-      setError(message);
-      toast.error(message);
-    } finally {
-      loginPending.current = false;
-      setLoggingInId(null);
-    }
+    const result = await login(item);
+    if (result?.status === "submitted") setMessage(result.message);
+    else if (result?.status === "error") setError(result.message);
   }
 
   if (loading)

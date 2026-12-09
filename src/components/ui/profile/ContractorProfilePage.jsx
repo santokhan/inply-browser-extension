@@ -48,7 +48,7 @@ export function useContractor(customerId) {
 /** Standalone `#/contractors/:id` route, shown in place of the home workspace. */
 export default function ContractorProfilePage() {
   const { customerId } = useParams();
-  const { customer, loading, error } = useContractor(customerId);
+  const { customer, saved, loading, error } = useContractor(customerId);
   const [, navigate] = useLocation();
 
   return (
@@ -76,7 +76,7 @@ export default function ContractorProfilePage() {
       ) : error ? (
         <p role="alert" className="px-3 text-sm text-red-600">{error}</p>
       ) : (
-        <ContractorProfile customer={customer} />
+        <ContractorProfile customer={customer} loginReady={saved} />
       )}
     </section>
   );
