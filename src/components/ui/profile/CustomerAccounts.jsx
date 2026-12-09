@@ -283,9 +283,9 @@ export default function CustomerAccounts() {
                     setError("");
                     setMessage("");
                   }}
-                  className="secondary flex items-center gap-1"
+                  className="secondary flex items-center gap-1 text-xs!"
                 >
-                  <Plus size={14} /> Add Contractor
+                  <Plus size={16} /> Add Contractor
                 </button>
               )}
             </div>
