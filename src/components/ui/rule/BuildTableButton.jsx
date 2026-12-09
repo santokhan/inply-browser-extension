@@ -217,7 +217,7 @@ export default function BuildTableButton({
       }
 
       if (!customer) {
-        throw new Error("Save a customer email and password before building the tender table.");
+        throw new Error("Save a contractor email and password before building the tender table.");
       }
 
       let loginResult = await chrome.runtime.sendMessage({
@@ -226,7 +226,7 @@ export default function BuildTableButton({
         password: customer.password,
       });
       if (!loginResult?.ok) {
-        throw new Error(loginResult?.message || "Could not sign in to the customer account.");
+        throw new Error(loginResult?.message || "Could not sign in to the contractor account.");
       }
       if (!loginResult.submitted) {
         toast.info("Complete the eProcure verification in its tab to continue.");

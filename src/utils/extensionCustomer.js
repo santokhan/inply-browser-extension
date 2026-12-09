@@ -3,8 +3,8 @@ export const ACTIVE_CUSTOMER_KEY = "activeExtensionCustomer";
 
 export async function activateExtensionCustomer({ tenantUid, customer, loginResult }, write) {
   if (!loginResult?.ok || !loginResult.submitted) return null;
-  if (!tenantUid) throw new Error("Sign in to the extension before selecting a customer.");
-  if (!customer?.email?.trim() || !customer.password) throw new Error("Enter the customer email and password.");
+  if (!tenantUid) throw new Error("Sign in to the extension before selecting a contractor.");
+  if (!customer?.email?.trim() || !customer.password) throw new Error("Enter the contractor email and password.");
   const active = {
     tenantUid,
     id: customer.id || null,

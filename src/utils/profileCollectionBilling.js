@@ -10,7 +10,7 @@ export async function saveCollectedProfile(transaction, {
   if (!snapshot.exists()) throw new Error("The customer was removed before business details could be saved.");
   const saved = snapshot.data();
   if (saved.email?.trim().toLowerCase() !== customer.email.trim().toLowerCase()) {
-    throw new Error("The customer email changed. Log in with the updated customer to collect details.");
+    throw new Error("The contractor email changed. Log in with the updated contractor to collect details.");
   }
   const missing = missingCustomerDetails(saved, profile);
   if (Object.keys(missing).length) {
