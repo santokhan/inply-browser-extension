@@ -62,4 +62,4 @@ npm run build
 .\zip.ps1
 ```
 
-The generated archive is named `tenddoo-<version>.zip`, using the version from the built manifest (for example, `tenddoo-1.1.13.zip`). Upload it to Firefox Add-ons. The corrected archive was checked locally for forward-slash paths, a root manifest, and matching file counts and sizes. Full Firefox validation is still pending.
+The generated archive is named `tenddoo-<version>.zip`, using the version from the built manifest (for example, `tenddoo-1.1.14.zip`). Upload it to Firefox Add-ons. The corrected archive was checked locally for forward-slash paths, a root manifest, and matching file counts and sizes. Full Firefox validation is still pending.
