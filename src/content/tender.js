@@ -192,7 +192,19 @@ export function openTenderNoticeSameTab() {
   return { ok: true };
 }
 
-export function acceptTenderDeclaration() {
+export function acceptTenderDeclaration(tenderId) {
+  // Cross check the tender ID with the page URL, or else the page text, so a
+  // page left open for another tender is never acted on. Inlined because
+  // executeScript serializes only this function. No ID means no check.
+  if (tenderId != null) {
+    const wanted = String(tenderId).trim().replace(/^0+(?=\d)/, "");
+    const urlId = [...new URL(window.location.href).searchParams]
+      .find(([key]) => key.toLowerCase() === "tenderid")?.[1]?.trim().replace(/^0+(?=\d)/, "");
+    const matches = urlId != null
+      ? urlId === wanted
+      : new RegExp(`(^|\\D)0*${wanted}(\\D|$)`).test(document.body?.innerText || "");
+    if (!matches) return { ok: false, message: `This page is not for tender ${wanted}.` };
+  }
   // The declaration page renders <input type="submit" name="btnAgree" id="btnAgree" value="I Agree">
   // inside form#frmLotPckDocs; clicking it submits the form with btnAgree set.
   const control =
@@ -206,7 +218,19 @@ export function acceptTenderDeclaration() {
   return { ok: true };
 }
 
-export function openFirstFillLink() {
+export function openFirstFillLink(tenderId) {
+  // Cross check the tender ID with the page URL, or else the page text, so a
+  // page left open for another tender is never acted on. Inlined because
+  // executeScript serializes only this function. No ID means no check.
+  if (tenderId != null) {
+    const wanted = String(tenderId).trim().replace(/^0+(?=\d)/, "");
+    const urlId = [...new URL(window.location.href).searchParams]
+      .find(([key]) => key.toLowerCase() === "tenderid")?.[1]?.trim().replace(/^0+(?=\d)/, "");
+    const matches = urlId != null
+      ? urlId === wanted
+      : new RegExp(`(^|\\D)0*${wanted}(\\D|$)`).test(document.body?.innerText || "");
+    if (!matches) return { ok: false, message: `This page is not for tender ${wanted}.` };
+  }
   const firstFillLink = [...document.querySelectorAll(
     'table tbody tr td a[href^="BidFormLTM.jsp"]'
   )].find((link) => link.innerText.trim().toLowerCase() === "fill");

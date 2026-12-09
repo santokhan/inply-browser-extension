@@ -90,7 +90,7 @@ async function continueAfterTenderSave(tabId, tenderId, ltmForms, detectionForms
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     const [opened] = await chrome.scripting.executeScript({
-      target: { tabId, frameIds: [0] }, func: openFirstFillLink, args: [],
+      target: { tabId, frameIds: [0] }, func: openFirstFillLink, args: [tenderId],
     });
     if (opened.result?.noFillLinks) return lastResult;
     if (!opened.result?.ok) return opened.result;
@@ -138,7 +138,7 @@ export async function searchMyTender(tabId, tenderId, ltmForms = ltmTenderForms.
             const [execution] = await chrome.scripting.executeScript({
               target: { tabId, frameIds: [0] },
               func: nextStep,
-              args: nextStep === detectFormType ? [detectionForms] : [],
+              args: nextStep === detectFormType ? [detectionForms] : nextStep === openFirstFillLink ? [message.tenderId] : [],
             });
             if (nextStep === detectFormType) {
               const formType = execution.result ?? null;
@@ -185,9 +185,9 @@ export async function enrollTender(tabId, tenderId) {
     if (!searchStarted) await new Promise((resolve) => setTimeout(resolve, 200));
   }
   if (!searchStarted) return { ok: false, message: "My Tenders took too long to load its search controls. Please try again." };
-  const run = async (func) => {
+  const run = async (func, args = []) => {
     try {
-      return (await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func, args: [] }))[0]?.result;
+      return (await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func, args }))[0]?.result;
     } catch (error) {
       // The page may navigate while the script is injected; retry on the next tick.
       if (/frame.*removed|document.*unloaded|cannot access|no frame/i.test(error.message)) return null;
@@ -207,7 +207,7 @@ export async function enrollTender(tabId, tenderId) {
     if (tab.status === "complete") {
       if (new URL(tab.url).pathname.endsWith("/LotPckDocs.jsp")) {
         // Last step: click "I Agree" (#btnAgree), which submits the declaration form.
-        const accepted = await run(acceptTenderDeclaration);
+        const accepted = await run(acceptTenderDeclaration, [message.tenderId]);
         if (accepted?.ok) return { ok: true, message: `Tender ${normalizeTenderId(tenderId)} enrollment completed.` };
         // The page has finished loading, so a missing button will not appear
         // later; fail now instead of retrying until the deadline. A null result

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { isTenderPreparationPage, openMyTenders, searchMyTender } from "./tenderMessaging.js";
-import { openFirstFillLink, openTenderDashboard, openTenderPreparation, tenderPageAction } from "../content/tender.js";
+import { acceptTenderDeclaration, openFirstFillLink, openTenderDashboard, openTenderPreparation, tenderPageAction } from "../content/tender.js";
 import { detectFormType } from "../content/detectFormType.js";
 import { ltmTenderForms } from "../data/ltmTenderForms.js";
 
@@ -274,6 +274,7 @@ test("search waits for navigation and controls, then sends the selected tender I
 
 test("search opens dashboard, preparation and Fill in order after navigation", async () => {
   const clicked = [];
+  globalThis.window = { location: { href: "https://www.eprocure.gov.bd/tenderer/LotTendPrep.jsp?tab=4&tenderId=1234" } };
   globalThis.document = {
     querySelector: (selector) => {
       if (selector === "#divFormName") {
@@ -317,4 +318,20 @@ test("search opens dashboard, preparation and Fill in order after navigation", a
     message: "Priced Bill of Quantities (BOQ) filled, signed, encrypted, and saved.",
   });
   assert.deepEqual(clicked, ['table tbody tr td a[title="Dashboard"]', '#hrfTendPrep', 'table tbody tr td a[href^="BidFormLTM.jsp"]']);
+});
+
+test("Fill and I Agree are not clicked on a page for another tender", () => {
+  for (const [href, text] of [
+    ["https://www.eprocure.gov.bd/tenderer/LotTendPrep.jsp?tab=4&tenderId=999", "Tender ID: 1234"],
+    ["https://www.eprocure.gov.bd/tenderer/LotPckDocs.jsp", "Tender ID: 12345"],
+  ]) {
+    globalThis.window = { location: { href } };
+    globalThis.document = {
+      body: { innerText: text },
+      querySelector: () => ({ click: () => assert.fail("clicked for another tender") }),
+      querySelectorAll: () => [{ innerText: "Fill", click: () => assert.fail("clicked for another tender") }],
+    };
+    assert.deepEqual(openFirstFillLink("1234"), { ok: false, message: "This page is not for tender 1234." });
+    assert.deepEqual(acceptTenderDeclaration("1234"), { ok: false, message: "This page is not for tender 1234." });
+  }
 });
