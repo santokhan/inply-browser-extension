@@ -36,6 +36,7 @@
     "react-toastify": "^11.1.0",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.4",
-    "vite": "^8.0.10"
+    "vite": "^8.0.10",
+    "wouter": "^3.13.0"
   }
 }
