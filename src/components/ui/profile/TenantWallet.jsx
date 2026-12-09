@@ -143,7 +143,7 @@ export default function TenantWallet({ tenantUid, tenantName, tenantInitial, ten
             className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <LogOut className="size-4 shrink-0" aria-hidden="true" />
-            {signingOut ? "Signing out…" : "Log out"}
+            {signingOut ? "Signing out…" : "Signout"}
           </button>
         </div>
       )}

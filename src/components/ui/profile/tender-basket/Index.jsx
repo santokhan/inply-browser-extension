@@ -8,7 +8,7 @@ import {
   runTransaction,
   serverTimestamp,
 } from "firebase/firestore";
-import { Bot, Search, ShoppingBasket, Trash2, UserPlus, X } from "lucide-react";
+import { Bot, Search, ShoppingBasket, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { db, tenantAuth } from "../../../../firebase/config";
 import {
@@ -48,7 +48,7 @@ function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
         className="secondary flex shrink-0 gap-1 items-center justify-center p-2 text-xs!"
         onClick={() => onEnroll(() => setStatus("completed"))}
       >
-        <UserPlus size={16} /> I Agree
+        I Agree
       </button>
 
       <button
@@ -59,7 +59,7 @@ function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
         className="secondary flex shrink-0 gap-1 items-center justify-center p-2 text-xs!"
         onClick={() => onSearch(() => setStatus("completed"))}
       >
-        <Bot size={16} /> Submit
+        <Bot size={16} /> Auto Fill
       </button>
 
       <button
@@ -271,20 +271,31 @@ export default function TenderBasket({ customer }) {
     try {
       let tab;
       if (Number.isInteger(customer.profileTabId)) {
-        try { tab = await chrome.tabs.get(customer.profileTabId); } catch { /* locate an open eProcure tab */ }
+        try {
+          tab = await chrome.tabs.get(customer.profileTabId);
+        } catch {
+          /* locate an open eProcure tab */
+        }
       }
       if (!tab) {
         const tabs = await chrome.tabs.query({ url: `${SITE_ORIGIN}/*` });
-        tabs.sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
-        tab = tabs[0] || await chrome.tabs.create({ url: SITE_URL, active: true });
+        tabs.sort(
+          (a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)),
+        );
+        tab =
+          tabs[0] ||
+          (await chrome.tabs.create({ url: SITE_URL, active: true }));
       }
-      if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl)) throw new Error("Open the customer's eProcure tab before enrolling.");
+      if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl))
+        throw new Error("Open the customer's eProcure tab before enrolling.");
       await chrome.tabs.update(tab.id, { active: true });
       await waitForLoginTab(tab.id);
       const opened = await openRestrictedTenders(tab.id, id);
-      if (!opened?.ok) throw new Error(opened?.message || "Could not open My Tenders.");
+      if (!opened?.ok)
+        throw new Error(opened?.message || "Could not open My Tenders.");
       const result = await enrollTender(tab.id, id);
-      if (!result?.ok) throw new Error(result?.message || "Could not enroll this tender.");
+      if (!result?.ok)
+        throw new Error(result?.message || "Could not enroll this tender.");
       onCompleted?.();
       setMessage(result.message);
     } catch (err) {
@@ -335,7 +346,8 @@ export default function TenderBasket({ customer }) {
                 Saved tender IDs
               </h4>
               <p className="mt-0.5 text-xs text-gray-500">
-                {tenderIds.length} {tenderIds.length === 1 ? "tender" : "tenders"} in basket
+                {tenderIds.length}{" "}
+                {tenderIds.length === 1 ? "tender" : "tenders"} in basket
               </p>
             </div>
             {normalizedBasketSearch && (
@@ -387,8 +399,12 @@ export default function TenderBasket({ customer }) {
                   key={id}
                   id={id}
                   busy={busy}
-                  onSearch={(onCompleted) => runTenderAutomation(id, onCompleted)}
-                  onEnroll={(onCompleted) => runTenderEnrollment(id, onCompleted)}
+                  onSearch={(onCompleted) =>
+                    runTenderAutomation(id, onCompleted)
+                  }
+                  onEnroll={(onCompleted) =>
+                    runTenderEnrollment(id, onCompleted)
+                  }
                   onRemove={(event) => changeTender(event, id)}
                 />
               ))}
