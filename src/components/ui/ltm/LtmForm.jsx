@@ -1,6 +1,6 @@
 import { ltmTenderForms, restoreLtmForms } from "../../../data/ltmTenderForms";
 import { useEffect, useRef, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth/web-extension";
 import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc } from "firebase/firestore";
 import { tenantAuth, db } from "../../../firebase/config";
 import { FillSignEncryptSave } from "../encrypt/actions/FillSignEncryptSave";
