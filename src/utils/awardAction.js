@@ -3,7 +3,13 @@ import { db } from "../firebase/config";
 import { isSiteUrl } from "../config/site.js";
 import { tenantCustomersPath } from "../data/tenantCustomerPaths.js";
 import { CUSTOMER_LOGIN_ACTION, waitForCustomerLogin } from "./customerLogin.js";
-import { readAwardSearchRow, searchAwardTender } from "../content/awardGather.js";
+import {
+  openAwardNoaTab,
+  openAwardTenderDashboard,
+  readAwardNoaContractor,
+  readAwardSearchRow,
+  searchAwardTender,
+} from "../content/awardGather.js";
 
 export const AWARD_GATHER_TAB_KEY = "awardGatherTabId";
 
@@ -112,31 +118,28 @@ export async function openAwardGatherTab({
   return tab.id;
 }
 
-/** Pages Gather searches, in order, for an awarded tender. */
-const AWARD_SEARCH_PAGES = Object.freeze([
-  { page: "my", name: "My Tenders", path: "/MyTenders.jsp" },
-  { page: "all", name: "All Tenders", path: "/AllTenders.jsp" },
-]);
+const MY_TENDERS_PATH = "/MyTenders.jsp";
 
-async function searchAwardPage(tabId, tenderId, { page, name, path }) {
+/** Opens My Tenders in the award tab if needed, then starts a search for one tender. */
+async function searchMyTenders(tabId, tenderId) {
   const searchDeadline = Date.now() + 45000;
   while (Date.now() < searchDeadline) {
     const tab = await waitForAwardTab(tabId, { timeout: searchDeadline - Date.now() });
     if (!tab) break;
-    const result = await runInAwardTab(tabId, searchAwardTender, [tenderId, page]);
+    const result = await runInAwardTab(tabId, searchAwardTender, [tenderId]);
     if (result?.searchStarted) return;
     if (result?.navigated) {
       await waitForAwardTab(tabId, {
         timeout: Math.max(0, searchDeadline - Date.now()),
-        until: (current) => new URL(current.url || "about:blank").pathname.endsWith(path),
+        until: (current) => new URL(current.url || "about:blank").pathname.endsWith(MY_TENDERS_PATH),
       });
     } else if (result && !result.ok && !result.retryable) {
-      throw new Error(result.message || `Could not search ${name}.`);
+      throw new Error(result.message || "Could not search My Tenders.");
     } else {
       await delay(300);
     }
   }
-  throw new Error(`The ${name} search did not start. Try again.`);
+  throw new Error("The My Tenders search did not start. Try again.");
 }
 
 async function readAwardPageRow(tabId, tenderId) {
@@ -152,16 +155,54 @@ async function readAwardPageRow(tabId, tenderId) {
   return null;
 }
 
+const NOA_LISTING_PATH = "/NOAListing.jsp";
+
 /**
- * Searches My Tenders, then All Tenders, for a tender and returns its basic
- * details, or null when neither page lists it.
+ * Runs a page function that clicks a link, then waits for the tab to finish
+ * loading a new page (or one whose path ends with `path`). Returns false when
+ * the link was not found or the page did not load in time.
+ */
+async function clickAndWait(tabId, func, args, { path } = {}) {
+  const before = (await chrome.tabs.get(tabId)).url;
+  const result = await runInAwardTab(tabId, func, args);
+  if (!result?.ok) {
+    if (result?.message) console.warn(result.message);
+    return false;
+  }
+  const tab = await waitForAwardTab(tabId, {
+    until: (current) => {
+      const url = current.url || "about:blank";
+      return path ? new URL(url).pathname.endsWith(path) : url !== before;
+    },
+  });
+  return Boolean(tab);
+}
+
+async function readNoaContractor(tabId) {
+  const readDeadline = Date.now() + 15000;
+  while (Date.now() < readDeadline) {
+    const result = await runInAwardTab(tabId, readAwardNoaContractor);
+    if (result?.businessName) return { businessName: result.businessName };
+    if (result?.notFound) break;
+    await delay(700);
+  }
+  return null;
+}
+
+/**
+ * Searches My Tenders for a tender, reads its procurement nature and title,
+ * then opens its Dashboard and NOA tab to read the awarded contractor.
+ * Returns null when My Tenders does not list the tender; `contractor` is left
+ * out when the NOA page does not name one.
  */
 export async function collectAwardTenderInfo(tabId, tenderId) {
   const id = String(tenderId).trim();
-  for (const searchPage of AWARD_SEARCH_PAGES) {
-    await searchAwardPage(tabId, id, searchPage);
-    const row = await readAwardPageRow(tabId, id);
-    if (row) return row;
-  }
-  return null;
+  await searchMyTenders(tabId, id);
+  const row = await readAwardPageRow(tabId, id);
+  if (!row) return null;
+
+  const onNoaPage = await clickAndWait(tabId, openAwardTenderDashboard, [id])
+    && await clickAndWait(tabId, openAwardNoaTab, [id], { path: NOA_LISTING_PATH });
+  const contractor = onNoaPage ? await readNoaContractor(tabId) : null;
+  return contractor ? { ...row, contractor } : row;
 }

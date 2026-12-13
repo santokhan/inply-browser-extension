@@ -133,7 +133,7 @@ export default function AwardTableDetails({
     if (await onAddAwardTender(awardTable.id, newTenderId)) setNewTenderId("");
   }
 
-  /** Signs in, then searches the tender and saves its basic details. */
+  /** Signs in, searches My Tenders, reads the NOA tab, and saves the details. */
   async function handleGatherAwardTender(tenderId) {
     if (busy) return;
     setGatheringId(tenderId);
@@ -147,11 +147,15 @@ export default function AwardTableDetails({
       });
       const info = await collectAwardTenderInfo(tabId, tenderId);
       if (!info) {
-        toast.info(`No result found for tender ID ${tenderId}.`);
+        toast.info(`Tender ${tenderId} was not found in My Tenders.`);
         return;
       }
       await onSaveAwardTender(awardTable.id, tenderId, info);
-      toast.success(`Gathered tender ${tenderId}.`);
+      if (info.contractor?.businessName) {
+        toast.success(`Gathered tender ${tenderId}.`);
+      } else {
+        toast.info(`Gathered tender ${tenderId}, but its NOA page did not name a contractor.`);
+      }
     } catch (err) {
       console.error(err);
       toast.error(err.message || "Could not gather the tender. Try again.");
@@ -206,7 +210,7 @@ export default function AwardTableDetails({
                         type="button"
                         className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
                         aria-label={`Gather tender details for ${tender.tenderID}`}
-                        title="Search My Tenders, then All Tenders, for this tender's details"
+                        title="Search My Tenders, then read the awarded contractor from the NOA tab"
                         onClick={() => handleGatherAwardTender(tender.tenderID)}
                         disabled={busy}
                       >
