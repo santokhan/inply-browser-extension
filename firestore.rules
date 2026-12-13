@@ -33,6 +33,10 @@ service cloud.firestore {
       allow read, write: if enabledOwner(uid);
     }
 
+    match /awards/{uid}/awardTables/{awardId} {
+      allow read, write: if enabledOwner(uid);
+    }
+
     match /ltmTenderForms/{uid} {
       allow get, create, update: if enabledOwner(uid);
     }
