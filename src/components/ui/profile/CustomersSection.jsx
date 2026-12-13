@@ -1,4 +1,4 @@
-import { FileText, Megaphone, ShoppingBasket, Users } from "lucide-react";
+import { Award, FileText, Megaphone, ShoppingBasket, Users } from "lucide-react";
 import SectionTitle from "../../shared/SectionTitle";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
@@ -14,6 +14,7 @@ import CustomerAccounts from "./CustomerAccounts";
 import TenderBasket from "./tender-basket/Index";
 import { CUSTOMER_DETAIL_FIELDS } from "../../../utils/customerProfile";
 import NoticePreparationSection from "./NoticePreparationSection";
+import AwardSection from "./AwardSection";
 import { useLocation } from "wouter";
 
 function LtmEncryptActions() {
@@ -38,13 +39,19 @@ function LoggedInCustomer({ customer }) {
               value="basket"
               className="inline-flex items-center justify-center gap-1.5"
             >
-              <ShoppingBasket size={16} aria-hidden="true" /> Tender Basket
+              <ShoppingBasket size={16} aria-hidden="true" /> Tenders
             </TabsTrigger>
             <TabsTrigger
               value="notice"
               className="inline-flex items-center justify-center gap-1.5"
             >
               <Megaphone size={16} aria-hidden="true" /> Notice
+            </TabsTrigger>
+            <TabsTrigger
+              value="award"
+              className="inline-flex items-center justify-center gap-1.5"
+            >
+              <Award size={16} aria-hidden="true" /> Award
             </TabsTrigger>
             <TabsTrigger
               value="ltm"
@@ -63,6 +70,9 @@ function LoggedInCustomer({ customer }) {
 
         <TabsContent value="notice">
           <NoticePreparationSection />
+        </TabsContent>
+        <TabsContent value="award">
+          <AwardSection />
         </TabsContent>
         <TabsContent value="basket">
           <div className="px-3">
