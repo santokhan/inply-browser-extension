@@ -8,40 +8,6 @@ import {
   openAwardGatherTab,
 } from "../../../utils/awardAction";
 
-/** Awarded contractor name, saved when the field loses focus or Enter is pressed. */
-function ContractorNameInput({ tender, disabled, onSave }) {
-  const saved = tender.contractor?.businessName ?? "";
-  const [draft, setDraft] = useState(saved);
-  const [lastSaved, setLastSaved] = useState(saved);
-  // Follow updates from Firestore unless the user is mid-edit.
-  if (saved !== lastSaved) {
-    setLastSaved(saved);
-    setDraft(saved);
-  }
-
-  function commit() {
-    if (draft.trim() === saved.trim()) return;
-    onSave(draft).catch(() => setDraft(saved));
-  }
-
-  return (
-    <input
-      value={draft}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
-        if (event.key === "Escape") setDraft(saved);
-      }}
-      disabled={disabled}
-      maxLength={200}
-      placeholder="M/S Contractor name"
-      aria-label={`Awarded contractor for tender ${tender.tenderID}`}
-      className="default w-full min-w-0 text-xs!"
-    />
-  );
-}
-
 function escapeAwardHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -234,12 +200,9 @@ export default function AwardTableDetails({
                     {tender.title && <><br />{tender.title}</>}
                   </td>
                   <td className="px-2 py-1.5">
-                    <ContractorNameInput
-                      tender={tender}
-                      disabled={busy}
-                      onSave={(businessName) =>
-                        onSaveAwardTender(awardTable.id, tender.tenderID, { contractor: { businessName } })}
-                    />
+                    {tender.contractor?.businessName || (
+                      <span className="text-gray-400">Gather to read from NOA</span>
+                    )}
                   </td>
                 </tr>
               ))
