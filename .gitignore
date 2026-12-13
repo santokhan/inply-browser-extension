@@ -6,5 +6,6 @@ dist/
 
 *.ps1
 !install.ps1
+!zip.ps1
 
 *.sh

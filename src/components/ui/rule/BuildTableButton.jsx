@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Download, FileText, Table } from "lucide-react";
+import { Sparkles, Table, Trash2 } from "lucide-react";
+import CopyForDocumentsButton from "./CopyForDocumentsButton";
+import DownloadTableHtml from "./DownloadTableHtml";
 import { toast } from "react-toastify";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db, tenantAuth } from "../../../firebase/config";
@@ -7,8 +9,9 @@ import { tenantCustomersPath } from "../../../data/tenantCustomerPaths.js";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import { CUSTOMER_LOGIN_ACTION, waitForCustomerLogin } from "../../../utils/customerLogin.js";
 import { isSiteUrl } from "../../../config/site.js";
-import { clickAllTendersLink } from "../../../utils/prepareNoticeAction.js";
+import { clickRestrictedTendersLink } from "../../../utils/prepareNoticeAction.js";
 import { openTenderBrief, readTenderPage, readTenderResult } from "../../../content/noticeGather.js";
+import { openTenderDashboard, openTenderDeclaration, openTenderDocuments, openTenderFormLink, openTenderNoticeSameTab } from "../../../content/tender.js";
 
 function parseNumericAmount(value) {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -80,7 +83,7 @@ function initialTable(tenderIds, savedDataByTender = {}) {
   };
 }
 
-function createTableHtml(rows) {
+/* function createTableHtml(rows) {
   const escapeHtml = (value) => String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -91,7 +94,9 @@ function createTableHtml(rows) {
   const htmlRows = rows.map((row, index) => `
       <tr>
         <td>${index + 1}</td>
-        <td>${escapeHtml(row.tenderID)}</td>
+        <td>
+          <div>${escapeHtml(row.tenderID)}</div>
+        </td>
         <td><strong>${escapeHtml(row.procurementNature)}</strong>${row.title ? `<br>${escapeHtml(row.title)}` : ""}</td>
         <td>${[row.ministry, row.division, row.organization, row.pe].map(escapeHtml).filter(Boolean).join("<br>")}</td>
         <td>${[row.procurementType, row.procurementMethod].map(escapeHtml).filter(Boolean).join("<br>")}</td>
@@ -120,6 +125,7 @@ function createTableHtml(rows) {
     th:nth-child(7), td:nth-child(7) { width: 14%; }
     th { background: #f3f4f6; color: #374151; font-weight: 600; }
     tbody tr:nth-child(even) { background: #f9fafb; }
+    @page { size: landscape; margin: 12mm; }
     @media print { body { margin: 0; } }
   </style>
 </head>
@@ -145,7 +151,9 @@ function downloadTableHtml(rows) {
   link.download = "tender-results.html";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+} */
+
+const NOTICE_GATHER_TAB_KEY = "noticeGatherTabId";
 
 export default function BuildTableButton({
   tenderIds = [],
@@ -153,8 +161,11 @@ export default function BuildTableButton({
   collectRequest,
   onCollectComplete,
   onSave,
-  onCopyForDocuments,
-  onDownloadWord,
+  notice,
+  tenders,
+  onGatherTender,
+  onDeleteTender,
+  collectingTenderId = "",
   showBuildButton = true,
 }) {
   const { recordCustomerLogin } = useCustomerSession();
@@ -170,15 +181,18 @@ export default function BuildTableButton({
 
   async function buildTable(tenderIdsToCollect = tenderIds) {
     if (building) return;
-    if (!tenderIdsToCollect.length) {
+    const normalizedTenderIds = tenderIdsToCollect
+      .map((id) => String(id ?? "").trim())
+      .filter(Boolean);
+    if (!normalizedTenderIds.length) {
       toast.info("Add a tender ID to this notice first.");
       return;
     }
 
-    const collectingSingleTender = tenderIdsToCollect.length === 1;
+    const collectingSingleTender = normalizedTenderIds.length === 1;
     setBuilding(true);
     setBuildStage(collectingSingleTender ? "Collecting..." : "Signing in...");
-    if (!collectingSingleTender) setTable(initialTable(tenderIds));
+    if (!collectingSingleTender) setTable(initialTable(normalizedTenderIds));
     try {
       const tenantUid = tenantAuth.currentUser?.uid;
       if (!tenantUid) throw new Error("Sign in to Tenddoo before building the table.");
@@ -203,7 +217,7 @@ export default function BuildTableButton({
       }
 
       if (!customer) {
-        throw new Error("Save a customer email and password before building the tender table.");
+        throw new Error("Save a contractor email and password before building the tender table.");
       }
 
       let loginResult = await chrome.runtime.sendMessage({
@@ -212,7 +226,7 @@ export default function BuildTableButton({
         password: customer.password,
       });
       if (!loginResult?.ok) {
-        throw new Error(loginResult?.message || "Could not sign in to the customer account.");
+        throw new Error(loginResult?.message || "Could not sign in to the contractor account.");
       }
       if (!loginResult.submitted) {
         toast.info("Complete the eProcure verification in its tab to continue.");
@@ -221,6 +235,9 @@ export default function BuildTableButton({
       }
 
       await recordCustomerLogin(customer, loginResult);
+      await chrome.storage.local.set({
+        [NOTICE_GATHER_TAB_KEY]: loginResult.tabId,
+      });
       let tab = await chrome.tabs.get(loginResult.tabId);
       if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl)) {
         throw new Error("Customer sign-in finished, but its eProcure tab is unavailable.");
@@ -245,8 +262,8 @@ export default function BuildTableButton({
       const collected = [];
       const missing = [];
       let lastCollectedTenderId = "";
-      for (const tenderId of tenderIdsToCollect) {
-        const search = await clickAllTendersLink(tab.id, { tenderId });
+      for (const tenderId of normalizedTenderIds) {
+        const search = await clickRestrictedTendersLink(tab.id, { tenderId });
         if (!search?.ok) {
           missing.push(tenderId);
           continue;
@@ -322,22 +339,86 @@ export default function BuildTableButton({
             func: openTenderBrief,
             args: [lastCollectedTenderId],
           });
-          if (!execution?.result?.ok) {
-            console.warn("Could not open the collected tender brief:", execution?.result?.message);
+          let detailNavigation = execution?.result;
+          let openDocsAfterDashboard = false;
+          if (!detailNavigation?.ok) {
+            const [dashboardExecution] = await chrome.scripting.executeScript({
+              target: { tabId: tab.id, frameIds: [0] },
+              func: openTenderDashboard,
+            });
+            detailNavigation = dashboardExecution?.result;
+            openDocsAfterDashboard = Boolean(detailNavigation?.ok);
+          }
+          if (!detailNavigation?.ok) {
+            console.warn("Could not open the collected tender details:", detailNavigation?.message);
           } else {
-            const previousUrl = currentTab.url;
             const deadline = Date.now() + 30000;
+            const waitForNavigation = async (previousUrl) => {
+              while (Date.now() < deadline) {
+                await new Promise((resolve) => setTimeout(resolve, 900));
+                const tenderTab = await chrome.tabs.get(tab.id);
+                if (
+                  tenderTab?.url &&
+                  tenderTab.url !== previousUrl &&
+                  tenderTab.status === "complete" &&
+                  isSiteUrl(tenderTab.url)
+                ) return tenderTab;
+              }
+              return null;
+            };
+            let detailTab = await waitForNavigation(currentTab.url);
+            let formPage = null;
+            if (openDocsAfterDashboard && detailTab) {
+              const [docsExecution] = await chrome.scripting.executeScript({
+                target: { tabId: tab.id, frameIds: [0] },
+                func: openTenderDeclaration,
+              });
+              if (docsExecution?.result?.ok) {
+                detailTab = await waitForNavigation(detailTab.url);
+                if (detailTab) {
+                  const [documentsExecution] = await chrome.scripting.executeScript({
+                    target: { tabId: tab.id, frameIds: [0] },
+                    func: openTenderDocuments,
+                  });
+                  detailTab = documentsExecution?.result?.ok
+                    ? await waitForNavigation(detailTab.url)
+                    : null;
+                  if (detailTab) {
+                    const [formExecution] = await chrome.scripting.executeScript({
+                      target: { tabId: tab.id, frameIds: [0] },
+                      func: openTenderFormLink,
+                    });
+                    detailTab = formExecution?.result?.ok
+                      ? await waitForNavigation(detailTab.url)
+                      : null;
+                    if (detailTab) {
+                      try {
+                        const [formPageExecution] = await chrome.scripting.executeScript({
+                          target: { tabId: tab.id, frameIds: [0] },
+                          func: readTenderPage,
+                        });
+                        if (formPageExecution?.result?.ok) {
+                          formPage = formPageExecution.result;
+                        }
+                      } catch {
+                        // Continue to View Notice; the form page may still be settling.
+                      }
+                      const [noticeExecution] = await chrome.scripting.executeScript({
+                        target: { tabId: tab.id, frameIds: [0] },
+                        func: openTenderNoticeSameTab,
+                      });
+                      detailTab = noticeExecution?.result?.ok
+                        ? await waitForNavigation(detailTab.url)
+                        : null;
+                    }
+                  }
+                }
+              } else {
+                detailTab = null;
+              }
+            }
             let page = null;
-            while (Date.now() < deadline) {
-              await new Promise((resolve) => setTimeout(resolve, 900));
-              const tenderTab = await chrome.tabs.get(tab.id);
-              if (
-                !tenderTab?.url ||
-                tenderTab.url === previousUrl ||
-                tenderTab.status !== "complete" ||
-                !isSiteUrl(tenderTab.url)
-              ) continue;
-
+            if (detailTab) {
               try {
                 const [pageExecution] = await chrome.scripting.executeScript({
                   target: { tabId: tab.id, frameIds: [0] },
@@ -345,12 +426,18 @@ export default function BuildTableButton({
                 });
                 if (pageExecution?.result?.ok) {
                   page = pageExecution.result;
-                  break;
+                  page = {
+                    ...page,
+                    security: page.security ?? formPage?.security,
+                    price: page.price ?? formPage?.price,
+                    estimatedCost: page.estimatedCost ?? formPage?.estimatedCost,
+                  };
                 }
               } catch {
                 // The tab may still be transitioning between eProcure pages.
               }
             }
+            if (!page && formPage) page = formPage;
 
             if (page) {
               const collectedRow = collected.find(
@@ -383,9 +470,10 @@ export default function BuildTableButton({
           }
         }
       }
-      if (missing.length) {
+      if (missing.filter(Boolean).length) {
+        const missingTenderIds = missing.filter(Boolean);
         toast.info(
-          `No result found for tender ID${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}.`,
+          `No result found for tender ID${missingTenderIds.length > 1 ? "s" : ""}: ${missingTenderIds.join(", ")}.`,
         );
       }
     } catch (error) {
@@ -431,7 +519,6 @@ export default function BuildTableButton({
                 Procurement Nature, <br/>Title
               </th>
               <th className="w-48 px-2 py-1.5 font-medium">Ministry, Division, <br/>Organization, PE</th>
-              <th className="w-32 px-2 py-1.5 font-medium">Type, <br/>Method</th>
               <th className="w-40 px-2 py-1.5 font-medium">Publishing Date, <br /> Closing Date</th>
               <th className="w-48 px-2 py-1.5 font-medium">Financial Details</th>
             </tr>
@@ -441,7 +528,31 @@ export default function BuildTableButton({
               table.rows.map((row, rowIndex) => (
                 <tr key={rowIndex} className="border-t border-gray-200">
                   <td className="px-2 py-1.5">{rowIndex + 1}</td>
-                  <td className="px-2 py-1.5">{row.tenderID}</td>
+                  <td className="px-2 py-1.5">
+                    <div className="text-sm font-bold">{row.tenderID}</div>
+                    <div className="mt-1 flex gap-1">
+                      <button
+                        type="button"
+                        className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
+                        aria-label={`Gather notice information for tender ${row.tenderID}`}
+                        onClick={() => onGatherTender?.(row.tenderID)}
+                        disabled={!onGatherTender || Boolean(collectingTenderId)}
+                      >
+                        <Sparkles size={14} aria-hidden="true" />
+                        {collectingTenderId === row.tenderID ? "Gathering..." : "Gather"}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary shrink-0 p-1"
+                        aria-label={`Remove tender ${row.tenderID}`}
+                        title={`Remove tender ${row.tenderID}`}
+                        onClick={() => onDeleteTender?.(row.tenderID)}
+                        disabled={!onDeleteTender}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
                   <td className="px-2 py-1.5">
                     <strong>{row.procurementNature}</strong>,
                     <br />{row.title}
@@ -451,10 +562,6 @@ export default function BuildTableButton({
                     <br />{row.division},
                     <br />{row.organization},
                     <br />{row.pe}
-                  </td>
-                  <td className="px-2 py-1.5">
-                    {row.procurementType},
-                    <br />{row.procurementMethod}
                   </td>
                   <td className="px-2 py-1.5">
                     {row.publishingDate},
@@ -480,7 +587,7 @@ export default function BuildTableButton({
               ))
             ) : (
               <tr className="border-t border-gray-200">
-                <td colSpan={7} className="px-2 py-1.5">
+                <td colSpan={6} className="px-2 py-1.5">
                   Add a tender ID to this notice.
                 </td>
               </tr>
@@ -489,30 +596,8 @@ export default function BuildTableButton({
         </table>
       </div>
       <div className="flex w-full flex-nowrap gap-2">
-        <button
-          type="button"
-          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
-          onClick={() => downloadTableHtml(table.rows)}
-          disabled={!table.rows.length}
-        >
-          <Download size={16} aria-hidden="true" /> HTML
-        </button>
-        <button
-          type="button"
-          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
-          onClick={onCopyForDocuments}
-          disabled={!table.rows.length}
-        >
-          Copy for Docs
-        </button>
-        <button
-          type="button"
-          className="secondary flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap"
-          onClick={onDownloadWord}
-          disabled={!table.rows.length}
-        >
-          <FileText size={16} aria-hidden="true" /> Word
-        </button>
+        <DownloadTableHtml rows={table.rows} />
+        <CopyForDocumentsButton notice={notice} tenders={tenders} />
       </div>
     </div>
   );

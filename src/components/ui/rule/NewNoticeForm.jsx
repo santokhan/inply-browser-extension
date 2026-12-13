@@ -1,4 +1,4 @@
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 
 export default function NewNoticeForm({
   open,
@@ -19,17 +19,6 @@ export default function NewNoticeForm({
 
   return (
     <section id="new-notice-form" aria-label="New notice" className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-gray-800">New Notice</h3>
-        <button
-          type="button"
-          className="secondary p-1"
-          aria-label="Close new notice form"
-          onClick={onClose}
-        >
-          <X size={16} />
-        </button>
-      </div>
       {!activeNotice ? (
         <form
           className="space-y-3"
@@ -42,19 +31,24 @@ export default function NewNoticeForm({
             className="block space-y-1 text-sm text-gray-700"
             htmlFor="notice-name"
           >
-            <span>Notice name</span>
+            <span>Notice Name</span>
             <input
               id="notice-name"
               maxLength={120}
               value={noticeName}
               onChange={(event) => onNoticeNameChange(event.target.value)}
-              placeholder="Enter notice name"
               className="default w-full"
+              required
             />
           </label>
-          <button type="submit" className="default w-full" disabled={saving}>
-            {saving ? "Creating..." : "Create Notice"}
-          </button>
+          <div className="flex gap-2">
+            <button type="button" className="secondary flex-1" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="default flex-1" disabled={saving}>
+              {saving ? "Creating..." : "Create"}
+            </button>
+          </div>
         </form>
       ) : (
         <>

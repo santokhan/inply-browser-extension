@@ -21,11 +21,14 @@ export async function readTenderResult(tenderId) {
       )
         .split(",")
         .map((value) => value.trim());
-      const [procurementNature = "", title = ""] = (
-        natureCell?.innerText.replace(/\s+/g, " ").trim() || ""
-      )
-        .split(",")
-        .map((value) => value.trim());
+      // Only the first comma separates nature from title; the title itself
+      // may contain commas and must be kept whole.
+      const natureText = natureCell?.innerText.replace(/\s+/g, " ").trim() || "";
+      const natureEnd = natureText.indexOf(",");
+      const procurementNature = (
+        natureEnd === -1 ? natureText : natureText.slice(0, natureEnd)
+      ).trim();
+      const title = natureEnd === -1 ? "" : natureText.slice(natureEnd + 1).trim();
       const [ministry = "", division = "", organization = "", pe = ""] = (
         organizationCell?.innerText.replace(/\s+/g, " ").trim() || ""
       )
@@ -141,9 +144,22 @@ export function readTenderPage() {
   const price = parseAmount(findLabeledValue(/(?:tender\/proposal )?price(?: amount)?(?:\s*\(in bdt\))?/i)
     || findLabeledValue(/tender\/proposal document price\s*\(in bdt\)/i)
     || findLabeledValue(/bank draft(?: amount)?/i));
-  const estimatedCost = parseAmount(findLabeledValue(
+  let estimatedCost = parseAmount(findLabeledValue(
     /(?:estimated\s+(?:project\s+)?cost|estimated\s+(?:tender\s+)?value|project\s+cost|engineer(?:'s)?\s+estimate)/i,
   ));
+  const formMatrix = document.querySelector("#FormMatrix");
+  if (formMatrix) {
+    const headerCells = [...formMatrix.querySelectorAll("#ColumnRow th")];
+    const estimatedCostColumn = headerCells.findIndex((cell) =>
+      /total\s+estimated\s+cost/i.test(normalize(cell.innerText)),
+    );
+    if (estimatedCostColumn >= 0) {
+      const matrixAmounts = [...formMatrix.querySelectorAll("tbody tr:not(#ColumnRow)")]
+        .map((row) => parseAmount(row.cells[estimatedCostColumn]?.innerText))
+        .filter((amount) => amount !== null);
+      if (matrixAmounts.length) estimatedCost = matrixAmounts[0];
+    }
+  }
 
   return {
     ok: true,

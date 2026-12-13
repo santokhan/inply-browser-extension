@@ -118,7 +118,7 @@ export function CustomerSessionProvider({ children }) {
       if (!snapshot.exists()) throw new Error("The customer was removed before business details could be saved.");
       const saved = snapshot.data();
       if (saved.email?.trim().toLowerCase() !== currentCustomer.email.trim().toLowerCase()) {
-        throw new Error("The customer email changed. Log in with the updated customer to save details.");
+        throw new Error("The contractor email changed. Log in with the updated contractor to save details.");
       }
       assertCurrentSession();
       transaction.update(customerRef, { ...details, updatedAt: serverTimestamp() });

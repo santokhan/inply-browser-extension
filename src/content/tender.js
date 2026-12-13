@@ -153,7 +153,58 @@ export function openTenderDeclaration() {
   return { ok: true };
 }
 
-export function acceptTenderDeclaration() {
+export function openTenderDocuments() {
+  const link =
+    document.querySelector('a[href*="TenderDocViewLTM.jsp"]') ||
+    [...document.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent.trim().replace(/\s+/g, " ") === "Documents",
+    );
+  if (!link) return { ok: false, message: "Documents link not found." };
+  link.click();
+  return { ok: true };
+}
+
+export function openTenderFormLink() {
+  const rows = [...document.querySelectorAll("table tr td table tbody tr")];
+  const quotedPriceRow = rows.find((row) =>
+    row.textContent.trim().replace(/\s+/g, " ").toLowerCase().includes("tenderer's quoted price"),
+  );
+  const link = quotedPriceRow?.querySelector('td a[href*="ViewTenderCompleteFormLTM.jsp"], td a[href*="ViewGrandSummaryLTM.jsp"]')
+    || [...document.querySelectorAll(
+      'table tr td table tbody tr td a[href*="ViewTenderCompleteFormLTM.jsp"], table tr td table tbody tr td a[href*="ViewGrandSummaryLTM.jsp"]',
+    )].reverse()[0];
+  if (!link) return { ok: false, message: "Tender form view link not found." };
+  link.click();
+  return { ok: true };
+}
+
+export function openTenderNoticeSameTab() {
+  const link =
+    document.querySelector('a.action-button-viewTender') ||
+    [...document.querySelectorAll("a")].find(
+      (anchor) => anchor.textContent.trim().replace(/\s+/g, " ") === "View Notice",
+    );
+  if (!link) return { ok: false, message: "View Notice link not found." };
+
+  const target = link.getAttribute("onclick")?.match(/window\.open\(\s*['"]([^'"]+)['"]/)?.[1];
+  if (!target) return { ok: false, message: "View Notice URL not found." };
+  window.location.href = new URL(target, window.location.href).href;
+  return { ok: true };
+}
+
+export function acceptTenderDeclaration(tenderId) {
+  // Cross check the tender ID with the page URL, or else the page text, so a
+  // page left open for another tender is never acted on. Inlined because
+  // executeScript serializes only this function. No ID means no check.
+  if (tenderId != null) {
+    const wanted = String(tenderId).trim().replace(/^0+(?=\d)/, "");
+    const urlId = [...new URL(window.location.href).searchParams]
+      .find(([key]) => key.toLowerCase() === "tenderid")?.[1]?.trim().replace(/^0+(?=\d)/, "");
+    const matches = urlId != null
+      ? urlId === wanted
+      : new RegExp(`(^|\\D)0*${wanted}(\\D|$)`).test(document.body?.innerText || "");
+    if (!matches) return { ok: false, message: `This page is not for tender ${wanted}.` };
+  }
   // The declaration page renders <input type="submit" name="btnAgree" id="btnAgree" value="I Agree">
   // inside form#frmLotPckDocs; clicking it submits the form with btnAgree set.
   const control =
@@ -167,7 +218,19 @@ export function acceptTenderDeclaration() {
   return { ok: true };
 }
 
-export function openFirstFillLink() {
+export function openFirstFillLink(tenderId) {
+  // Cross check the tender ID with the page URL, or else the page text, so a
+  // page left open for another tender is never acted on. Inlined because
+  // executeScript serializes only this function. No ID means no check.
+  if (tenderId != null) {
+    const wanted = String(tenderId).trim().replace(/^0+(?=\d)/, "");
+    const urlId = [...new URL(window.location.href).searchParams]
+      .find(([key]) => key.toLowerCase() === "tenderid")?.[1]?.trim().replace(/^0+(?=\d)/, "");
+    const matches = urlId != null
+      ? urlId === wanted
+      : new RegExp(`(^|\\D)0*${wanted}(\\D|$)`).test(document.body?.innerText || "");
+    if (!matches) return { ok: false, message: `This page is not for tender ${wanted}.` };
+  }
   const firstFillLink = [...document.querySelectorAll(
     'table tbody tr td a[href^="BidFormLTM.jsp"]'
   )].find((link) => link.innerText.trim().toLowerCase() === "fill");

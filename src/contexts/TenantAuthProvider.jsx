@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth/web-extension";
 import { doc, onSnapshot, runTransaction } from "firebase/firestore";
 
 import { db, tenantAuth } from "../firebase/config";

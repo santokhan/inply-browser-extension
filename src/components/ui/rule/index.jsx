@@ -5,6 +5,8 @@ import SavedGroups from "../group/Saved";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../shared/Tab";
 import Encrypt from "../encrypt/Encrypt";
 import Parser from "../parser";
+import { WandSparkles } from "lucide-react";
+import SectionTitle from "../../shared/SectionTitle";
 
 const ACTIVE_FORM_TAB_KEY = "activeFormTab";
 const FORM_TABS = new Set(["group", "encrypt", "parser"]);
@@ -31,12 +33,13 @@ export default function AutoFillRules() {
 
   return (
     <>
-      <section aria-labelledby="auto-fill-heading">
-        <div className="text-center py-3">
-          <h1 id="auto-fill-heading" className="text-lg font-semibold text-gray-800">
-            Auto Fill
-          </h1>
-        </div>
+      <section aria-labelledby="auto-fill-heading" className="mt-4 border-t border-gray-200">
+        <SectionTitle
+          id="auto-fill-heading"
+          icon={WandSparkles}
+          title="Auto Fill"
+          subtitle="Encrypt, groups and parser rules"
+        />
 
         <Tabs value={whichForm} onValueChange={handleFormTabChange}>
           <TabsList className="px-3">

@@ -8,7 +8,8 @@ import {
   runTransaction,
   serverTimestamp,
 } from "firebase/firestore";
-import { Bot, ShoppingBasket, Trash2, UserPlus } from "lucide-react";
+import { Bot, Search, ShoppingBasket, Trash2 } from "lucide-react";
+import { toast } from "react-toastify";
 import { db, tenantAuth } from "../../../../firebase/config";
 import {
   tenantCustomerPath,
@@ -47,7 +48,7 @@ function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
         className="secondary flex shrink-0 gap-1 items-center justify-center p-2 text-xs!"
         onClick={() => onEnroll(() => setStatus("completed"))}
       >
-        <UserPlus size={16} /> I Agree
+        I Agree
       </button>
 
       <button
@@ -58,7 +59,7 @@ function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
         className="secondary flex shrink-0 gap-1 items-center justify-center p-2 text-xs!"
         onClick={() => onSearch(() => setStatus("completed"))}
       >
-        <Bot size={16} /> Submit
+        <Bot size={16} /> Auto Fill
       </button>
 
       <button
@@ -78,6 +79,7 @@ function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
 export default function TenderBasket({ customer }) {
   const [tenderIds, setTenderIds] = useState([]);
   const [tenderId, setTenderId] = useState("");
+  const [basketSearch, setBasketSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -90,6 +92,7 @@ export default function TenderBasket({ customer }) {
     setLoading(true);
     setError("");
     setTenderIds([]);
+    setBasketSearch("");
     if (!tenantUid) {
       setLoading(false);
       setError("Select a saved customer to manage tenders.");
@@ -268,24 +271,35 @@ export default function TenderBasket({ customer }) {
     try {
       let tab;
       if (Number.isInteger(customer.profileTabId)) {
-        try { tab = await chrome.tabs.get(customer.profileTabId); } catch { /* locate an open eProcure tab */ }
+        try {
+          tab = await chrome.tabs.get(customer.profileTabId);
+        } catch {
+          /* locate an open eProcure tab */
+        }
       }
       if (!tab) {
         const tabs = await chrome.tabs.query({ url: `${SITE_ORIGIN}/*` });
-        tabs.sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)));
-        tab = tabs[0] || await chrome.tabs.create({ url: SITE_URL, active: true });
+        tabs.sort(
+          (a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)),
+        );
+        tab =
+          tabs[0] ||
+          (await chrome.tabs.create({ url: SITE_URL, active: true }));
       }
-      if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl)) throw new Error("Open the customer's eProcure tab before enrolling.");
+      if (!tab?.id || !isSiteUrl(tab.url || tab.pendingUrl))
+        throw new Error("Open the customer's eProcure tab before enrolling.");
       await chrome.tabs.update(tab.id, { active: true });
       await waitForLoginTab(tab.id);
       const opened = await openRestrictedTenders(tab.id, id);
-      if (!opened?.ok) throw new Error(opened?.message || "Could not open My Tenders.");
+      if (!opened?.ok)
+        throw new Error(opened?.message || "Could not open My Tenders.");
       const result = await enrollTender(tab.id, id);
-      if (!result?.ok) throw new Error(result?.message || "Could not enroll this tender.");
+      if (!result?.ok)
+        throw new Error(result?.message || "Could not enroll this tender.");
       onCompleted?.();
       setMessage(result.message);
     } catch (err) {
-      setError(err.message || "Could not enroll this tender.");
+      toast.error(err.message || "Could not enroll this tender.");
     } finally {
       pending.current = false;
       setOpening(false);
@@ -293,48 +307,111 @@ export default function TenderBasket({ customer }) {
   }
 
   const busy = saving || opening;
+  const normalizedBasketSearch = basketSearch.trim();
+  const visibleTenderIds = normalizedBasketSearch
+    ? tenderIds.filter((id) => String(id).includes(normalizedBasketSearch))
+    : tenderIds;
 
   return (
     <section
       aria-label={`Tender basket for ${customer.businessName || customer.email}`}
-      className="space-y-2 pt-3"
+      className="space-y-3 pt-3"
     >
       <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
         <ShoppingBasket size={16} aria-hidden="true" /> Tender basket
-        <span className="text-xs font-normal text-gray-500">
-          ({tenderIds.length})
-        </span>
       </h3>
 
-      <TenderIDForm
-        tenderId={tenderId}
-        onTenderIdChange={setTenderId}
-        onSubmit={changeTender}
-        disabled={busy || loading}
-      />
+      <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-3 shadow-sm">
+        <div className="mb-2">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-primary-800">
+            Add tender ID
+          </h4>
+          <p className="mt-0.5 text-xs text-gray-500">
+            Add a tender to this customer&apos;s basket.
+          </p>
+        </div>
+        <TenderIDForm
+          tenderId={tenderId}
+          onTenderIdChange={setTenderId}
+          onSubmit={changeTender}
+          disabled={busy || loading}
+        />
+      </div>
 
-      {loading ? (
-        <p role="status" className="text-xs text-gray-500">
-          Loading tenders...
-        </p>
-      ) : tenderIds.length === 0 ? (
-        <p className="text-xs text-gray-500">
-          Add a tender ID to automate it for this customer.
-        </p>
-      ) : (
-        <ul className="space-y-1">
-          {tenderIds.map((id) => (
-            <TenderIdRow
-              key={id}
-              id={id}
-              busy={busy}
-              onSearch={(onCompleted) => runTenderAutomation(id, onCompleted)}
-              onEnroll={(onCompleted) => runTenderEnrollment(id, onCompleted)}
-              onRemove={(event) => changeTender(event, id)}
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50/70 shadow-sm">
+        <div className="space-y-3 border-b border-gray-200 bg-white p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold text-gray-800">
+                Saved tender IDs
+              </h4>
+              <p className="mt-0.5 text-xs text-gray-500">
+                {tenderIds.length}{" "}
+                {tenderIds.length === 1 ? "tender" : "tenders"} in basket
+              </p>
+            </div>
+            {normalizedBasketSearch && (
+              <span className="shrink-0 rounded-full bg-primary-50 px-2 py-1 text-[11px] font-medium text-primary-800">
+                {visibleTenderIds.length} found
+              </span>
+            )}
+          </div>
+
+          <label className="relative block">
+            <span className="sr-only">Search tender basket by ID</span>
+            <Search
+              size={15}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
-          ))}
-        </ul>
-      )}
+            <input
+              type="search"
+              inputMode="numeric"
+              value={basketSearch}
+              onChange={(event) =>
+                setBasketSearch(event.target.value.replace(/\D/g, ""))
+              }
+              placeholder="Search saved IDs"
+              aria-label="Search tender basket by ID"
+              disabled={busy || loading || tenderIds.length === 0}
+              className="default pl-9! bg-gray-50 focus:bg-white"
+            />
+          </label>
+        </div>
+
+        <div className="p-2">
+          {loading ? (
+            <p role="status" className="p-2 text-xs text-gray-500">
+              Loading tenders...
+            </p>
+          ) : tenderIds.length === 0 ? (
+            <p className="p-2 text-xs text-gray-500">
+              No tender IDs yet. Use the form above to add one.
+            </p>
+          ) : visibleTenderIds.length === 0 ? (
+            <p className="p-2 text-xs text-gray-500">
+              No tender IDs match &quot;{normalizedBasketSearch}&quot;.
+            </p>
+          ) : (
+            <ul className="max-h-96 space-y-1 overflow-y-auto">
+              {visibleTenderIds.map((id) => (
+                <TenderIdRow
+                  key={id}
+                  id={id}
+                  busy={busy}
+                  onSearch={(onCompleted) =>
+                    runTenderAutomation(id, onCompleted)
+                  }
+                  onEnroll={(onCompleted) =>
+                    runTenderEnrollment(id, onCompleted)
+                  }
+                  onRemove={(event) => changeTender(event, id)}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
       {error && (
         <p role="alert" className="text-xs text-red-600">
           {error}

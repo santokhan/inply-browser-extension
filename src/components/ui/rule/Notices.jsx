@@ -17,16 +17,7 @@ import { normalizeTenderId } from "../../../utils/tenderBasket";
 import NewNoticeForm from "./NewNoticeForm";
 import NoticeDetails from "./NoticeDetails";
 import NoticeList from "./NoticeList";
-
-function getNoticeRouteId() {
-  const match = window.location.hash.match(/^#\/notices\/([^/?#]+)/);
-  if (!match) return "";
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return "";
-  }
-}
+import { useLocation, useRoute } from "wouter";
 
 function defaultNoticeName() {
   return `Tender Notice - ${new Date().getFullYear()}`;
@@ -37,18 +28,14 @@ export default function Notices() {
   const [tenderIds, setTenderIds] = useState([""]);
   const [noticeName, setNoticeName] = useState(defaultNoticeName);
   const [activeNoticeId, setActiveNoticeId] = useState("");
-  const [noticeRouteId, setNoticeRouteId] = useState(() => getNoticeRouteId());
   const [notices, setNotices] = useState([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const updateRoute = () => setNoticeRouteId(getNoticeRouteId());
-    window.addEventListener("hashchange", updateRoute);
-    return () => window.removeEventListener("hashchange", updateRoute);
-  }, []);
+  const [, navigate] = useLocation();
+  const [, noticeRoute] = useRoute("/notices/:noticeId");
+  const noticeRouteId = noticeRoute?.noticeId || "";
 
   useEffect(() => {
     if (!tenantUid) {
@@ -209,7 +196,7 @@ export default function Notices() {
         setActiveNoticeId("");
         setTenderIds([""]);
       }
-      if (noticeRouteId === id) window.location.hash = "";
+      if (noticeRouteId === id) navigate("/");
     } catch (err) {
       setError(err.message || "Could not delete notice.");
     }
@@ -270,9 +257,7 @@ export default function Notices() {
           <button
             type="button"
             className="truncate font-semibold text-gray-800 flex items-center gap-2"
-            onClick={() => {
-              window.location.hash = "";
-            }}
+            onClick={() => navigate("/")}
           >
             <ArrowLeft size={14} /> {routeNotice?.name || "Tender Notice"}
           </button>
@@ -351,9 +336,7 @@ export default function Notices() {
           <NoticeList
             notices={notices}
             loading={loading}
-            onOpen={(id) => {
-              window.location.hash = `/notices/${encodeURIComponent(id)}`;
-            }}
+            onOpen={(id) => navigate(`/notices/${encodeURIComponent(id)}`)}
             onDelete={removeNotice}
             onRename={saveNoticeName}
           />
