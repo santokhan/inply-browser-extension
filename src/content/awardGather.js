@@ -65,17 +65,16 @@ export function searchAwardTender(tenderId, page) {
 }
 
 /**
- * Reads the basic tender details for one ID from the search result table on
+ * Reads the procurement nature and title for one ID from the search result table on
  * My Tenders or All Tenders. Columns are found by their header text, falling
  * back to the All Tenders column order. Returns `{ row }`, `{ notFound: true }`
  * when the table says it has no records, or null while results are loading.
  */
 export function readAwardSearchRow(tenderId) {
   const text = (element) => element?.innerText.replace(/\s+/g, " ").trim() || "";
-  const splitList = (value) => value.split(",").map((part) => part.trim());
   const expectedId = String(tenderId ?? "").trim();
   const cellId = (cell) => cell?.querySelector('input[name="id"]')?.value?.trim()
-    || splitList(text(cell))[0];
+    || text(cell).split(",")[0].trim();
 
   const tables = [document.querySelector("#resultTable"), ...document.querySelectorAll("table")]
     .filter(Boolean);
@@ -99,28 +98,11 @@ export function readAwardSearchRow(tenderId) {
       // Only the first comma separates nature from title; titles can contain commas.
       const natureText = text(cells[column(/nature|title/, 2)]);
       const natureEnd = natureText.indexOf(",");
-      const [ministry = "", division = "", organization = "", pe = ""] =
-        splitList(text(cells[column(/ministry|organi[sz]ation|division/, 3)]));
-      const [procurementType = "", procurementMethod = ""] =
-        splitList(text(cells[column(/type|method/, 4)]));
-      const dateCell = cells[column(/publish|closing|date/, 5)];
-      const [publishingDate = "", closingDate = ""] = splitList(
-        text(dateCell) || dateCell?.querySelector("a[title]")?.title || "",
-      );
-
       return {
         row: {
           tenderID: expectedId,
           procurementNature: (natureEnd === -1 ? natureText : natureText.slice(0, natureEnd)).trim(),
           title: natureEnd === -1 ? "" : natureText.slice(natureEnd + 1).trim(),
-          ministry,
-          division,
-          organization,
-          pe,
-          procurementType,
-          procurementMethod,
-          publishingDate,
-          closingDate,
         },
       };
     }
@@ -131,84 +113,4 @@ export function readAwardSearchRow(tenderId) {
     return { notFound: true };
   }
   return null;
-}
-
-/**
- * Reads award details (contractor, contract amount, award date, NOA
- * reference) from whatever award or NOA page is open, by matching labels in
- * label/value rows and in header/data tables. Only fields it finds are
- * returned.
- */
-export function readAwardPageDetails(tenderId) {
-  const bodyText = document.body?.innerText || "";
-  if (!bodyText.trim()) return { ok: false, message: "The page has no text yet." };
-
-  const normalize = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
-  const label = (value) => normalize(value).replace(/[:*]+$/, "").trim();
-  const patterns = {
-    contractorName: /^(name of (the )?(contractor|tenderer|consultant|supplier|bidder)|contractor('s)? name|awarded to|successful (tenderer|bidder|consultant))/i,
-    contractorAddress: /^(address of (the )?(contractor|tenderer|consultant|supplier|bidder)|contractor('s)? address)/i,
-    contractAmount: /^(contract (amount|value|price)|award(ed)? (amount|value|price)|amount of (the )?contract)/i,
-    estimatedCost: /^(official )?(estimated (project )?cost|estimated (tender )?value|cost estimate)/i,
-    awardDate: /^(date of (notification of award|award|noa|contract award)|(contract )?award date|noa (issue )?date)/i,
-    noaRef: /^(noa (no|ref|reference)|notification of award (no|ref|reference)|contract no)\b/i,
-  };
-  const details = {};
-  const take = (field, value) => {
-    const cleaned = normalize(value);
-    if (cleaned && !details[field]) details[field] = cleaned;
-  };
-
-  for (const row of document.querySelectorAll("tr")) {
-    const cells = [...row.cells];
-    cells.forEach((cell, index) => {
-      const cellLabel = label(cell.innerText);
-      for (const [field, pattern] of Object.entries(patterns)) {
-        if (!pattern.test(cellLabel)) continue;
-        const valueCell = cells.slice(index + 1).find((candidate) => {
-          const value = normalize(candidate.innerText);
-          return value && value !== ":" && !/:$/.test(value);
-        });
-        if (valueCell) take(field, valueCell.innerText);
-      }
-    });
-  }
-
-  // Listing pages put labels in a header row and values in the rows below.
-  for (const table of document.querySelectorAll("table")) {
-    const rows = [...table.rows];
-    const headerIndex = rows.findIndex((row) => [...row.cells].some((cell) =>
-      Object.values(patterns).some((pattern) => pattern.test(label(cell.innerText)))));
-    if (headerIndex === -1) continue;
-    const headers = [...rows[headerIndex].cells].map((cell) => label(cell.innerText));
-    const expectedId = String(tenderId ?? "").trim();
-    const dataRow = rows.slice(headerIndex + 1).find((row) =>
-      row.cells.length === headers.length
-      && (!expectedId || normalize(row.innerText).includes(expectedId)))
-      || rows.slice(headerIndex + 1).find((row) => row.cells.length === headers.length);
-    if (!dataRow) continue;
-    headers.forEach((header, index) => {
-      for (const [field, pattern] of Object.entries(patterns)) {
-        if (pattern.test(header)) take(field, dataRow.cells[index]?.innerText);
-      }
-    });
-  }
-
-  const toAmount = (value) => {
-    const number = Number(String(value ?? "").replace(/,/g, "").replace(/[^\d.-]/g, ""));
-    return value && Number.isFinite(number) ? number : null;
-  };
-  for (const field of ["contractAmount", "estimatedCost"]) {
-    if (field in details) {
-      const amount = toAmount(details[field]);
-      if (amount === null) delete details[field];
-      else details[field] = amount;
-    }
-  }
-
-  return {
-    ok: true,
-    details,
-    mentionsTender: !tenderId || bodyText.includes(String(tenderId).trim()),
-  };
 }

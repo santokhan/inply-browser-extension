@@ -4,34 +4,17 @@
       "awardTables": {
         "{awardId}": {
           "id": "{awardId}",
-          "name": "December road works awards",
+          "name": "Awarded Tenders",
           "createdAt": "2026-12-13T07:00:00.000Z",
           "updatedAt": "2026-12-13T07:00:00.000Z",
           "tenders": {
-            "1234567": {
-              "tenderID": "1234567",
-              "title": "Repair of Example Road",
+            "1383421": {
+              "tenderID": "1383421",
               "procurementNature": "Works",
-              "procurementType": "NCT",
-              "procurementMethod": "LTM",
-              "ministry": "Ministry of Example",
-              "division": "Example Division",
-              "organization": "Example Department",
-              "pe": "Executive Engineer, Example",
-              "publishingDate": "01-Dec-2026 10:00",
-              "closingDate": "15-Dec-2026 13:00",
-              "estimatedCost": 5000000,
-              "contractorName": "M/S Example Enterprise",
-              "contractorAddress": "Station Road, Example Sadar, Example-2000",
-              "contractAmount": 4850000,
-              "awardDate": "10-Jan-2027",
-              "noaRef": "NOA-0001",
-              "remarks": "",
-              "sourceNoticeId": "{noticeId}"
-            },
-            "7654321": {
-              "tenderID": "7654321",
-              "contractorName": "M/S Example Traders"
+              "title": "Repair of air conditioning units",
+              "contractor": {
+                "businessName": "M/S Example Enterprise"
+              }
             }
           }
         }

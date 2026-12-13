@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Download, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { tenantAuth } from "../../../firebase/config";
@@ -8,10 +8,38 @@ import {
   openAwardGatherTab,
 } from "../../../utils/awardAction";
 
-const amountFormat = new Intl.NumberFormat("en-US");
+/** Awarded contractor name, saved when the field loses focus or Enter is pressed. */
+function ContractorNameInput({ tender, disabled, onSave }) {
+  const saved = tender.contractor?.businessName ?? "";
+  const [draft, setDraft] = useState(saved);
+  const [lastSaved, setLastSaved] = useState(saved);
+  // Follow updates from Firestore unless the user is mid-edit.
+  if (saved !== lastSaved) {
+    setLastSaved(saved);
+    setDraft(saved);
+  }
 
-function formatAwardAmount(value) {
-  return typeof value === "number" ? amountFormat.format(value) : "—";
+  function commit() {
+    if (draft.trim() === saved.trim()) return;
+    onSave(draft).catch(() => setDraft(saved));
+  }
+
+  return (
+    <input
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") setDraft(saved);
+      }}
+      disabled={disabled}
+      maxLength={200}
+      placeholder="M/S Contractor name"
+      aria-label={`Awarded contractor for tender ${tender.tenderID}`}
+      className="default w-full min-w-0 text-xs!"
+    />
+  );
 }
 
 function escapeAwardHtml(value) {
@@ -32,7 +60,7 @@ function createAwardTableHtml(awardTable, tenders) {
             <div>${escapeAwardHtml(tender.tenderID)}</div>
           </td>
           <td><strong>${escapeAwardHtml(tender.procurementNature)}</strong>${tender.title ? `<br>${escapeAwardHtml(tender.title)}` : ""}</td>
-          <td>${escapeAwardHtml(tender.contractorName)}</td>
+          <td>${escapeAwardHtml(tender.contractor?.businessName)}</td>
         </tr>`).join("");
   return `<!doctype html>
 <html lang="en">
@@ -157,75 +185,63 @@ export default function AwardTableDetails({
       )}
 
       <div className="overflow-x-auto rounded border border-gray-200">
-        <table className="w-full min-w-300 text-left text-xs text-gray-600">
+        <table className="w-full min-w-150 text-left text-xs text-gray-600">
           <thead className="bg-gray-50 text-gray-700">
             <tr>
               <th className="w-12 px-2 py-1.5 font-medium">S. No.</th>
               <th className="w-40 whitespace-nowrap px-2 py-1.5 font-medium">Tender/Proposal ID</th>
               <th className="w-60 px-2 py-1.5 font-medium">Procurement Nature, <br />Title</th>
-              <th className="w-48 px-2 py-1.5 font-medium">Ministry, Division, <br />Organization, PE</th>
-              <th className="w-48 px-2 py-1.5 font-medium">Contractor</th>
-              <th className="w-48 px-2 py-1.5 font-medium">Award Details</th>
+              <th className="w-48 px-2 py-1.5 font-medium">Awarded Contractor</th>
             </tr>
           </thead>
           <tbody>
             {tenders.length ? (
               tenders.map((tender, index) => (
-                <Fragment key={tender.tenderID}>
-                  <tr className="border-t border-gray-200 align-top">
-                    <td className="px-2 py-1.5">{index + 1}</td>
-                    <td className="px-2 py-1.5">
-                      <div className="text-sm font-bold">{tender.tenderID}</div>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        <button
-                          type="button"
-                          className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
-                          aria-label={`Gather tender details for ${tender.tenderID}`}
-                          title="Search My Tenders, then All Tenders, for this tender's details"
-                          onClick={() => handleGatherAwardTender(tender.tenderID)}
-                          disabled={busy}
-                        >
-                          <Sparkles size={14} aria-hidden="true" />
-                          {gatheringId === tender.tenderID ? "Gathering..." : "Gather"}
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary shrink-0 p-1"
-                          aria-label={`Remove tender ${tender.tenderID}`}
-                          title={`Remove tender ${tender.tenderID}`}
-                          onClick={() => onRemoveAwardTender(awardTable.id, tender.tenderID)}
-                          disabled={busy}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <strong>{tender.procurementNature}</strong>
-                      {tender.title && <><br />{tender.title}</>}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      {[tender.ministry, tender.division, tender.organization, tender.pe]
-                        .filter(Boolean)
-                        .map((part, partIndex) => <div key={partIndex}>{part}</div>)}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <div className="font-medium text-gray-800">{tender.contractorName || "—"}</div>
-                      {tender.contractorAddress && <div>{tender.contractorAddress}</div>}
-                    </td>
-                    <td className="space-y-0.5 px-2 py-1.5">
-                      <p><strong>Contract:</strong> {formatAwardAmount(tender.contractAmount)}</p>
-                      <p><strong>EST:</strong> {formatAwardAmount(tender.estimatedCost)}</p>
-                      <p><strong>Date:</strong> {tender.awardDate || "—"}</p>
-                      <p><strong>NOA:</strong> {tender.noaRef || "—"}</p>
-                      {tender.remarks && <p className="text-gray-500">{tender.remarks}</p>}
-                    </td>
-                  </tr>
-                </Fragment>
+                <tr key={tender.tenderID} className="border-t border-gray-200 align-top">
+                  <td className="px-2 py-1.5">{index + 1}</td>
+                  <td className="px-2 py-1.5">
+                    <div className="text-sm font-bold">{tender.tenderID}</div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        className="secondary flex shrink-0 items-center gap-1 px-2 py-1 text-xs!"
+                        aria-label={`Gather tender details for ${tender.tenderID}`}
+                        title="Search My Tenders, then All Tenders, for this tender's details"
+                        onClick={() => handleGatherAwardTender(tender.tenderID)}
+                        disabled={busy}
+                      >
+                        <Sparkles size={14} aria-hidden="true" />
+                        {gatheringId === tender.tenderID ? "Gathering..." : "Gather"}
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary shrink-0 p-1"
+                        aria-label={`Remove tender ${tender.tenderID}`}
+                        title={`Remove tender ${tender.tenderID}`}
+                        onClick={() => onRemoveAwardTender(awardTable.id, tender.tenderID)}
+                        disabled={busy}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <strong>{tender.procurementNature}</strong>
+                    {tender.title && <><br />{tender.title}</>}
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <ContractorNameInput
+                      tender={tender}
+                      disabled={busy}
+                      onSave={(businessName) =>
+                        onSaveAwardTender(awardTable.id, tender.tenderID, { contractor: { businessName } })}
+                    />
+                  </td>
+                </tr>
               ))
             ) : (
               <tr className="border-t border-gray-200">
-                <td colSpan={6} className="px-2 py-1.5">
+                <td colSpan={4} className="px-2 py-1.5">
                   Add a tender ID to this award table.
                 </td>
               </tr>

@@ -3,43 +3,30 @@ import { db } from "../firebase/config";
 import { isSiteUrl } from "../config/site.js";
 import { tenantCustomersPath } from "../data/tenantCustomerPaths.js";
 import { CUSTOMER_LOGIN_ACTION, waitForCustomerLogin } from "./customerLogin.js";
-import { getActiveTabSafe } from "./chrome.js";
-import {
-  readAwardPageDetails,
-  readAwardSearchRow,
-  searchAwardTender,
-} from "../content/awardGather.js";
+import { readAwardSearchRow, searchAwardTender } from "../content/awardGather.js";
 
 export const AWARD_GATHER_TAB_KEY = "awardGatherTabId";
 
-/** Fields the Award module stores for each tender in an award table. */
+/**
+ * Fields the Award module stores for each tender in an award table. The
+ * awarded contractor is stored as `contractor: { businessName }`.
+ */
 export const AWARD_TENDER_FIELDS = Object.freeze([
-  "tenderID", "procurementNature", "title", "ministry", "division",
-  "organization", "pe", "procurementType", "procurementMethod",
-  "publishingDate", "closingDate", "estimatedCost", "contractorName",
-  "contractorAddress", "contractAmount", "awardDate", "noaRef", "remarks",
+  "tenderID", "procurementNature", "title", "contractor",
 ]);
-
-export const AWARD_AMOUNT_FIELDS = Object.freeze(["estimatedCost", "contractAmount"]);
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function parseAwardAmount(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const normalized = String(value ?? "").replace(/,/g, "").replace(/[^\d.-]/g, "");
-  if (!normalized) return null;
-  const amount = Number(normalized);
-  return Number.isFinite(amount) ? amount : null;
-}
+const trimText = (value) => String(value ?? "").trim();
 
-/** Keeps only known award fields, with amounts as numbers or null. */
+/** Keeps only known award fields: trimmed strings, and the contractor as `{ businessName }`. */
 export function cleanAwardTenderFields(fields) {
   const cleaned = {};
   for (const field of AWARD_TENDER_FIELDS) {
     if (!Object.hasOwn(fields ?? {}, field)) continue;
-    cleaned[field] = AWARD_AMOUNT_FIELDS.includes(field)
-      ? parseAwardAmount(fields[field])
-      : String(fields[field] ?? "").trim();
+    cleaned[field] = field === "contractor"
+      ? { businessName: trimText(fields.contractor?.businessName) }
+      : trimText(fields[field]);
   }
   return cleaned;
 }
@@ -177,33 +164,4 @@ export async function collectAwardTenderInfo(tabId, tenderId) {
     if (row) return row;
   }
   return null;
-}
-
-/**
- * Reads award details for a tender from the award/NOA page open in the
- * active tab. Throws when the page is not on eProcure or names another tender.
- */
-export async function readAwardDetailsFromActiveTab(tenderId) {
-  const tab = await getActiveTabSafe();
-  if (!tab?.id || !isSiteUrl(tab.url)) {
-    throw new Error("Open the tender's award page on eProcure first.");
-  }
-  if (tab.status !== "complete") {
-    throw new Error("Wait for the eProcure page to finish loading, then try again.");
-  }
-  const executions = await chrome.scripting.executeScript({
-    target: { tabId: tab.id, allFrames: true },
-    func: readAwardPageDetails,
-    args: [String(tenderId)],
-  });
-  const results = executions.map((execution) => execution?.result).filter((result) => result?.ok);
-  const best = results
-    .filter((result) => result.mentionsTender)
-    .sort((a, b) => Object.keys(b.details).length - Object.keys(a.details).length)[0];
-  if (!best) {
-    throw new Error(results.length
-      ? `The open page does not mention tender ${tenderId}.`
-      : "Could not read the open eProcure page.");
-  }
-  return best.details;
 }
