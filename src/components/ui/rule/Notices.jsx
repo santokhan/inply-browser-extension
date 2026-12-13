@@ -11,13 +11,16 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { ArrowLeft, Wrench } from "lucide-react";
+import { ArrowLeft, ExternalLink, Wrench } from "lucide-react";
 import { db, tenantAuth } from "../../../firebase/config";
 import { normalizeTenderId } from "../../../utils/tenderBasket";
 import NewNoticeForm from "./NewNoticeForm";
 import NoticeDetails from "./NoticeDetails";
 import NoticeList from "./NoticeList";
+import { featureGuideUrl } from "../../../config/frontend";
 import { useLocation, useRoute } from "wouter";
+
+const NOTICE_GUIDE_URL = featureGuideUrl("notice");
 
 function defaultNoticeName() {
   return `Tender Notice - ${new Date().getFullYear()}`;
@@ -264,12 +267,26 @@ export default function Notices() {
         </div>
       ) : (
         <div className="flex items-center justify-between gap-4">
-          <h2
-            id="notices-heading"
-            className="text-sm font-semibold text-gray-800"
-          >
-            Manage Notices
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2
+              id="notices-heading"
+              className="text-sm font-semibold text-gray-800"
+            >
+              Manage Notices
+            </h2>
+            <a
+              href={NOTICE_GUIDE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Learn how notices work on the Tenddoo website"
+              className="inline-flex shrink-0 items-center rounded p-0.5 text-gray-500 transition-colors hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
+            >
+              <ExternalLink size={13} aria-hidden="true" />
+              <span className="sr-only">
+                How notices work (opens in a new tab)
+              </span>
+            </a>
+          </div>
           {!open && (
             <button
               type="button"

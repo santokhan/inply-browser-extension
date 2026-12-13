@@ -1,4 +1,11 @@
-import { Award, FileText, Megaphone, ShoppingBasket, Users } from "lucide-react";
+import {
+  Award,
+  ExternalLink,
+  FileText,
+  Megaphone,
+  ShoppingBasket,
+  Users,
+} from "lucide-react";
 import SectionTitle from "../../shared/SectionTitle";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
@@ -16,6 +23,9 @@ import { CUSTOMER_DETAIL_FIELDS } from "../../../utils/customerProfile";
 import NoticePreparationSection from "./NoticePreparationSection";
 import AwardSection from "./AwardSection";
 import { useLocation } from "wouter";
+import { featureGuideUrl } from "../../../config/frontend";
+
+const LTM_GUIDE_URL = featureGuideUrl("ltm");
 
 function LtmEncryptActions() {
   const [password] = useStoredEncryptPassword();
@@ -84,12 +94,26 @@ function LoggedInCustomer({ customer }) {
             aria-labelledby="ltm-form-heading"
             className="border-t border-gray-200 pt-3"
           >
-            <h3
-              id="ltm-form-heading"
-              className="px-3 text-sm font-semibold text-gray-800"
-            >
-              LTM Form
-            </h3>
+            <div className="flex items-center gap-2 px-3">
+              <h3
+                id="ltm-form-heading"
+                className="text-sm font-semibold text-gray-800"
+              >
+                LTM Form
+              </h3>
+              <a
+                href={LTM_GUIDE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Learn how the LTM form works on the Tenddoo website"
+                className="inline-flex shrink-0 items-center rounded p-0.5 text-gray-500 transition-colors hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
+              >
+                <ExternalLink size={13} aria-hidden="true" />
+                <span className="sr-only">
+                  How the LTM form works (opens in a new tab)
+                </span>
+              </a>
+            </div>
             <LtmForm />
             <LtmEncryptActions />
           </section>

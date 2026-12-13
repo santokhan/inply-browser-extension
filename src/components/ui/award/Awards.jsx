@@ -9,7 +9,7 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { ArrowLeft, CircleHelp, Plus } from "lucide-react";
+import { ArrowLeft, ExternalLink, Plus } from "lucide-react";
 import { useLocation, useRoute } from "wouter";
 import { db, tenantAuth } from "../../../firebase/config";
 import { tenantAwardTablesPath } from "../../../data/tenantCustomerPaths";
@@ -18,8 +18,9 @@ import { cleanAwardTenderFields } from "../../../utils/awardAction";
 import AwardTableList from "./AwardTableList";
 import NewAwardTableForm from "./NewAwardTableForm";
 import AwardTableDetails from "./AwardTableDetails";
+import { featureGuideUrl } from "../../../config/frontend";
 
-const AWARD_GUIDE_URL = "https://tenddoo.netlify.app/features/award";
+const AWARD_GUIDE_URL = featureGuideUrl("award");
 
 // createdAt/updatedAt may be Firestore timestamps or ISO strings (older data).
 function awardTime(value) {
@@ -214,10 +215,10 @@ export default function Awards() {
             target="_blank"
             rel="noopener noreferrer"
             title="Learn how award tables work on the Tenddoo website"
-            className="secondary-gradient inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-neutral-900 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
+            className="inline-flex shrink-0 items-center rounded p-0.5 text-gray-500 transition-colors hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
           >
-            <CircleHelp size={11} aria-hidden="true" /> How it works
-            <span className="sr-only">(opens in a new tab)</span>
+            <ExternalLink size={13} aria-hidden="true" />
+            <span className="sr-only">How award tables work (opens in a new tab)</span>
           </a>
         </div>
         {!formOpen && (

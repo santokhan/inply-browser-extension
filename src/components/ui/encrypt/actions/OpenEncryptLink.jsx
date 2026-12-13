@@ -29,6 +29,25 @@ export function openPageLinkInPage(linkText) {
   return { ok: true };
 }
 
+// Queues the Decrypt -> password -> Encrypt & Save flow, then clicks the
+// page's Encrypt link. The queue is cleared again when the click fails.
+export async function openEncryptInTab(tabId, linkText = "Encrypt") {
+  await chrome.storage.local.set({
+    [PENDING_DECRYPT_NAVIGATION_KEY]: { createdAt: Date.now() },
+  });
+  try {
+    const result = await openPageLink(tabId, linkText);
+    if (!result?.ok)
+      await chrome.storage.local.remove(PENDING_DECRYPT_NAVIGATION_KEY);
+    return result;
+  } catch (error) {
+    await chrome.storage.local
+      .remove(PENDING_DECRYPT_NAVIGATION_KEY)
+      .catch(() => {});
+    throw error;
+  }
+}
+
 async function openPageLink(tabId, linkText) {
   const [result] = await chrome.scripting.executeScript({
     target: { tabId },
@@ -61,24 +80,15 @@ export default function OpenEncryptLink({
 
     try {
       setOpening(true);
-      if (queueWorkflow) {
-        await chrome.storage.local.set({
-          [PENDING_DECRYPT_NAVIGATION_KEY]: { createdAt: Date.now() },
-        });
-      }
-      const result = await openPageLink(tab.id, linkText);
+      const result = queueWorkflow
+        ? await openEncryptInTab(tab.id, linkText)
+        : await openPageLink(tab.id, linkText);
       if (!result?.ok) {
-        if (queueWorkflow)
-          await chrome.storage.local.remove(PENDING_DECRYPT_NAVIGATION_KEY);
         toast.info(
           result?.message || `No ${linkText} link was found on this page.`,
         );
       }
     } catch (error) {
-      if (queueWorkflow)
-        await chrome.storage.local
-          .remove(PENDING_DECRYPT_NAVIGATION_KEY)
-          .catch(() => {});
       console.error(error);
       toast.info("This page cannot be controlled by the extension.");
     } finally {
