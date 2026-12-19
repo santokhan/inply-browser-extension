@@ -113,6 +113,17 @@ service cloud.firestore {
             && (refreshesWeeklyGrant() || deductsCredits())));
     }
 
+    match /tenantLogs/{logId} {
+      allow create: if enabledOwner(request.resource.data.tenantUid)
+        && request.resource.data.keys().hasOnly([
+          'action', 'tenantUid', 'contractorId', 'contractorEmail',
+          'tenderId', 'createdAt'
+        ])
+        && request.resource.data.action == 'tender_enrollment'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

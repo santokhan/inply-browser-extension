@@ -30,6 +30,7 @@ import {
 } from "../../../../utils/tenderMessaging";
 import { getCustomerLtmForms } from "../../../../data/ltmTenderForms";
 import { completeTenderAutomation } from "../../../../firebase/tenantWallet";
+import { logTenderAgreement } from "../../../../firebase/auditLog";
 import TenderIDForm from "./Form";
 
 function TenderIdRow({ id, busy, onSearch, onEnroll, onRemove }) {
@@ -296,6 +297,13 @@ export default function TenderBasket({ customer }) {
       const result = await enrollTender(tab.id, id);
       if (!result?.ok)
         throw new Error(result?.message || "Could not enroll this tender.");
+      try {
+        await logTenderAgreement({ tenantUid, customer, tenderId: id });
+      } catch (cause) {
+        throw new Error(
+          `Tender ${id} was accepted, but its agreement log could not be saved. ${cause.message || "Please try again."}`,
+        );
+      }
       onCompleted?.();
       setMessage(result.message);
     } catch (err) {
