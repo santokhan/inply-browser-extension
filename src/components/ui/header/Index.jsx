@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTenantAuth } from "../../../hooks/useTenantAuth";
 import TenantWallet from "../profile/TenantWallet";
+import { frontendOrigin } from "../../../config/frontend";
 
 const Header = () => {
   const { tenant, signOutTenant } = useTenantAuth();
@@ -29,7 +30,7 @@ const Header = () => {
           aria-label="Visit the Tenddoo website"
           title="Visit the Tenddoo website"
           className="flex items-center gap-2"
-          href="https://tenddoo.netlify.app"
+          href={frontendOrigin()}
           target="_blank"
           rel="noopener noreferrer"
         >
