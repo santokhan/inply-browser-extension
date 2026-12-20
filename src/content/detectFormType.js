@@ -32,6 +32,7 @@ export function detectFormType(formOrForms) {
     (count, matrix) => count + matrix.querySelectorAll("select").length,
     0,
   );
+  const formSelectCount = form.querySelectorAll("select").length;
   const has = (...names) => names.every(name => headers.includes(name));
   const tableCount = tables.length;
 
@@ -75,7 +76,7 @@ export function detectFormType(formOrForms) {
 
     // BOQ pages can use different visible titles. Select controls inside a
     // price matrix are a stronger fill signature than the page heading.
-    if (matrixSelectCount > 0) return "priced_boq";
+    if (matrixSelectCount > 0 || formSelectCount > 0) return "priced_boq";
   }
 
   // Personnel is a fallback only after the more specific tenderer structure.
@@ -84,7 +85,8 @@ export function detectFormType(formOrForms) {
   }
 
   // BOQ requires its own distinctive item/quantity/price headers.
-  if (has("item description", "quantity", "unit price") || matrixSelectCount > 0) {
+  if (has("item description", "quantity", "unit price")
+    || matrixSelectCount > 0 || formSelectCount > 0) {
     return "priced_boq";
   }
 
