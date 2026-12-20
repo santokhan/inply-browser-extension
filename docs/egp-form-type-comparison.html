@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e-GP Form Type Comparison</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #fff;
+      color: #243447;
+      font: 14px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: auto;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      color: #102a43;
+      font-size: 24px;
+    }
+
+    h2 {
+      margin: 20px 0 8px;
+      color: #102a43;
+      font-size: 18px;
+    }
+
+    p {
+      margin: 6px 0 10px;
+    }
+
+    .intro {
+      color: #526579;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #d9e0e8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+    }
+
+    th,
+    td {
+      padding: 7px 9px;
+      border: 1px solid #d9e0e8;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eaf1f8;
+      color: #102a43;
+      font-weight: 650;
+    }
+
+    tbody tr:hover {
+      background: #f8fbff;
+    }
+
+    code {
+      padding: 1px 3px;
+      border-radius: 4px;
+      background: #eef2f6;
+      color: #263d53;
+      font: .92em ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    ul {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+    }
+
+    @media print {
+      body { padding: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>e-GP Form Type Comparison</h1>
+    <p class="intro">Comparison of the supplied form samples to identify reliable HTML-based signatures for a
+      browser-extension form classifier.</p>
+
+    <h2>1. All form types side by side</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>TQP</th>
+            <th>Personnel Information</th>
+            <th>Estimate by PE</th>
+            <th>Activities Form</th>
+            <th>Tenderer Information</th>
+            <th>e-Tender Submission Letter</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>fType</code></td>
+            <td><code>TQP</code></td>
+            <td><code>na</code></td>
+            <td>Empty</td>
+            <td><code>activities</code></td>
+            <td><code>na</code></td>
+            <td><code>na</code></td>
+          </tr>
+          <tr>
+            <td><code>hdnPriceBid</code></td>
+            <td><code>yes</code></td>
+            <td><code>no</code></td>
+            <td><code>yes</code></td>
+            <td><code>no</code></td>
+            <td><code>no</code></td>
+            <td><code>no</code></td>
+          </tr>
+          <tr>
+            <td>Matrix tables</td>
+            <td>1</td>
+            <td>Multiple</td>
+            <td>1</td>
+            <td>1</td>
+            <td>4</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td>Primary signature</td>
+            <td><code>N_100</code>, price formulas</td>
+            <td>Personnel / experience fields</td>
+            <td>Quantity × unit-price formula</td>
+            <td>Activity and day-duration columns</td>
+            <td>Personnel, equipment, financing, eligibility sections</td>
+            <td><code>Description</code> + <code>Tenderer's Response</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>2. Structural comparison</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Criteria</th>
+            <th>Tenderer's Quoted Price (TQP)</th>
+            <th>Personnel Information</th>
+            <th>Estimate by the Procuring Entity</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Form ID / name</td>
+            <td><code>frmBidSubmit</code></td>
+            <td><code>frmBidSubmit</code></td>
+            <td><code>frmBidSubmit</code></td>
+          </tr>
+          <tr>
+            <td>Form action</td>
+            <td><code>GetBidDataLTM.jsp</code></td>
+            <td><code>GetBidDataLTM.jsp</code></td>
+            <td><code>GetBidDataLTM.jsp</code></td>
+          </tr>
+          <tr>
+            <td><code>hdnPriceBid</code></td>
+            <td><code>yes</code></td>
+            <td><code>no</code></td>
+            <td><code>yes</code></td>
+          </tr>
+          <tr>
+            <td><code>fType</code></td>
+            <td><code>TQP</code></td>
+            <td><code>na</code> / not TQP</td>
+            <td>Empty</td>
+          </tr>
+          <tr>
+            <td><code>FormMatrix</code></td>
+            <td>Present</td>
+            <td>Present</td>
+            <td>Present</td>
+          </tr>
+          <tr>
+            <td>Matrix tables</td>
+            <td>1</td>
+            <td>Multiple</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td>Column count</td>
+            <td>4</td>
+            <td>7 in first table</td>
+            <td>11</td>
+          </tr>
+          <tr>
+            <td>Calculation formulas</td>
+            <td>Yes</td>
+            <td>None observed in inspected sections</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td><code>TOTAL()</code></td>
+            <td>Yes</td>
+            <td>Not observed</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td><code>WORD()</code></td>
+            <td>Yes</td>
+            <td>Not observed</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Multiplication formula</td>
+            <td>No</td>
+            <td>No</td>
+            <td>Yes: quantity × unit price</td>
+          </tr>
+          <tr>
+            <td><code>N_100</code> formula</td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <td>Readonly calculated fields</td>
+            <td>Yes</td>
+            <td>Not observed</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Editable percentage field</td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <td>Editable quantity / unit price</td>
+            <td>No</td>
+            <td>No</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Amount in words</td>
+            <td>Yes</td>
+            <td>No</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Grand Total selector</td>
+            <td>No</td>
+            <td>No</td>
+            <td>Yes</td>
+          </tr>
+          <tr>
+            <td>Multiple matrix tables / multi-table structure</td>
+            <td>No</td>
+            <td>Yes</td>
+            <td>No</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>3. Distinctive signatures</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Form type</th>
+            <th>Useful identifying signatures</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>TQP</strong></td>
+            <td><code>fType === "TQP"</code>; <code>hdnPriceBid === "yes"</code>; formula contains <code>N_100</code>;
+              percentage input validated within ±5%; four-column price matrix.</td>
+          </tr>
+          <tr>
+            <td><strong>Personnel Information</strong></td>
+            <td><code>hdnPriceBid === "no"</code>; multiple matrix tables; personnel/experience-style fields; no
+              calculation formulas observed in the inspected sections.</td>
+          </tr>
+          <tr>
+            <td><strong>Estimate by PE</strong></td>
+            <td><code>hdnPriceBid === "yes"</code> with empty <code>fType</code>; quantity and unit-price inputs;
+              multiplication formula such as <code>6*7</code>; amount and grand-total calculations.</td>
+          </tr>
+          <tr>
+            <td><strong>Activities Form</strong></td>
+            <td><code>fType === "activities"</code>; <code>hdnPriceBid === "no"</code>; one seven-column activity
+              matrix; activity rows contain labels and two editable day fields; no price formulas.</td>
+          </tr>
+          <tr>
+            <td><strong>Tenderer Information</strong></td>
+            <td>Heading contains <code>Tenderer Information Form</code>; <code>fType === "na"</code>;
+              <code>hdnPriceBid === "no"</code>; four matrices covering personnel, equipment, financing, and
+              eligibility; no price formulas.</td>
+          </tr>
+          <tr>
+            <td><strong>e-Tender Submission Letter</strong></td>
+            <td>Heading contains <code>e-Tender Submission Letter</code>; <code>fType === "na"</code>;
+              <code>hdnPriceBid === "no"</code>; one two-column matrix with a long declaration and a hidden response
+              input; no price formulas.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>4. Activities Form details</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Observed value</th>
+            <th>Detection meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Form title</td>
+            <td><code>Activities Form</code></td>
+            <td>Primary user-facing signature, available from <code>#divFormName</code>.</td>
+          </tr>
+          <tr>
+            <td><code>fType</code></td>
+            <td><code>activities</code></td>
+            <td>Strong explicit identifier for the activity form.</td>
+          </tr>
+          <tr>
+            <td><code>hdnPriceBid</code></td>
+            <td><code>no</code></td>
+            <td>Confirms that this is a non-price form, but is not unique by itself.</td>
+          </tr>
+          <tr>
+            <td>Matrix structure</td>
+            <td>One table in <code>#FormMatrix</code>, seven columns, one sample row</td>
+            <td>Useful supporting structure when explicit metadata is unavailable.</td>
+          </tr>
+          <tr>
+            <td>Column headings</td>
+            <td>Sr. No.; Activity Name; Description; Physical Progress (%); Sectional Name; Duration of Activity Start (In Days); Activity Duration (In Days)</td>
+            <td>Identifies the activity schedule and distinguishes it from personnel or other non-price forms.</td>
+          </tr>
+          <tr>
+            <td>Editable fields</td>
+            <td>Two text inputs with placeholder <code>Number of Days</code>, <code>maxlength="4"</code>, and numeric validation</td>
+            <td>The day offsets are the only editable activity-row values in the supplied sample.</td>
+          </tr>
+          <tr>
+            <td>Calculations</td>
+            <td>No price, <code>TOTAL()</code>, <code>WORD()</code>, or multiplication formulas observed</td>
+            <td>Do not route this form through price-form classification.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>5. Tenderer Information Form details</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Observed value</th>
+            <th>Detection meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Form title</td>
+            <td><code>Tenderer Information Form (Form e-PW2B-2)</code></td>
+            <td>Primary user-facing signature, available from <code>#divFormName</code> after removing the dashboard link.</td>
+          </tr>
+          <tr>
+            <td><code>fType</code></td>
+            <td><code>na</code></td>
+            <td>Not unique; use the title and matrix content with it.</td>
+          </tr>
+          <tr>
+            <td><code>hdnPriceBid</code></td>
+            <td><code>no</code></td>
+            <td>Confirms that this is a non-price form, but is not unique by itself.</td>
+          </tr>
+          <tr>
+            <td>Matrix structure</td>
+            <td>Four tables in <code>#FormMatrix</code>; 5, 3, 3, and 2 data columns respectively</td>
+            <td>Multiple related matrices are a strong supporting signature for this form.</td>
+          </tr>
+          <tr>
+            <td>Matrix sections</td>
+            <td>Key personnel; equipment; source of financing; tenderer eligibility</td>
+            <td>Use the section headings and column labels to distinguish this form from Personnel Information.</td>
+          </tr>
+          <tr>
+            <td>Column headings</td>
+            <td>Personnel: Name, Position, Years of General Experience, Years of Specific Experience. Equipment: Type of Equipment, Condition, Owned/leased/to be purchased. Financing: Source of Financing, Amount Available. Eligibility: Tenderer's legal title, Tenderer's registered address.</td>
+            <td>These domain-specific labels are the most useful fallback when the title is unavailable.</td>
+          </tr>
+          <tr>
+            <td>Editable fields</td>
+            <td>Text inputs throughout all four matrices; several rows also include a selection checkbox</td>
+            <td>Values are entered by the tenderer and no calculated output fields were observed.</td>
+          </tr>
+          <tr>
+            <td>Calculations</td>
+            <td>No price, <code>TOTAL()</code>, <code>WORD()</code>, or multiplication formulas observed</td>
+            <td>Do not route this form through price-form classification.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>6. e-Tender Submission Letter details</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Observed value</th>
+            <th>Detection meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Form title</td>
+            <td><code>e-Tender Submission Letter (Form e-PW2B-1)</code></td>
+            <td>Primary user-facing signature, available from <code>#divFormName</code> after removing the dashboard link.</td>
+          </tr>
+          <tr>
+            <td><code>fType</code></td>
+            <td><code>na</code></td>
+            <td>Not unique; use the title and matrix content with it.</td>
+          </tr>
+          <tr>
+            <td><code>hdnPriceBid</code></td>
+            <td><code>no</code></td>
+            <td>Confirms that this is a non-price form, but is not unique by itself.</td>
+          </tr>
+          <tr>
+            <td>Matrix structure</td>
+            <td>One table in <code>#FormMatrix</code> with two columns and one row</td>
+            <td>Simple declaration/response structure.</td>
+          </tr>
+          <tr>
+            <td>Column headings</td>
+            <td><code>Description</code>; <code>Tenderer's Response</code></td>
+            <td>Distinguishes the submission declaration from data-entry forms.</td>
+          </tr>
+          <tr>
+            <td>Declaration content</td>
+            <td>Long pre-filled tender commitment covering validity, security, eligibility, compliance, and the grand-summary price</td>
+            <td>The declaration text is static; the sample response is <code>I Agree</code>.</td>
+          </tr>
+          <tr>
+            <td>Editable fields</td>
+            <td>One response text input, initially hidden, plus the form-level signature textarea</td>
+            <td>There are no ordinary tenderer-information matrices or price-entry fields.</td>
+          </tr>
+          <tr>
+            <td>Calculations</td>
+            <td>No price, <code>TOTAL()</code>, <code>WORD()</code>, or multiplication formulas observed</td>
+            <td>Do not route this form through price-form classification.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>7. Important implementation notes</h2>
+    <ul>
+      <li><code>frmBidSubmit</code>, the form action, and <code>FormMatrix</code> are shared by all three samples; do
+        not use them as form-type identifiers.</li>
+      <li><code>hdnPriceBid === "yes"</code> does not distinguish TQP from Estimate by PE.</li>
+      <li><code>TOTAL()</code> and <code>WORD()</code> are shared by the two price forms, so they are not sufficient
+        alone.</li>
+      <li>Column count is a supporting heuristic, not a guaranteed unique identifier.</li>
+      <li>Do not assume multiple ordinary <code>&lt;select&gt;</code> controls are the same as a single
+        <code>&lt;select multiple&gt;</code> control.</li>
+      <li>Use multiple independent signals and return <code>UNKNOWN</code> when the evidence is insufficient. These
+        signatures are based only on the supplied samples.</li>
+      <li>For non-price forms, check explicit <code>fType</code> values and form-specific column headers before using
+        table count, input types, validation functions, and row metadata.</li>
+      <li>For an Activities Form, classify <code>fType="activities"</code> before the broader
+        <code>hdnPriceBid="no"</code> branch; otherwise it can be mistaken for Personnel Information.</li>
+    </ul>
+
+    <p class="note"><strong>Recommendation:</strong> Keep executable detection logic in the Markdown documentation.
+      This HTML file is a reference comparison: explicit metadata such as <code>fType</code> is the strongest signal,
+      while formula patterns and matrix structure provide secondary validation.</p>
+  </main>
+</body>
+
+</html>
