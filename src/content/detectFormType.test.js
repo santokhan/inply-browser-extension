@@ -1,51 +1,101 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "node:test";
+import { test } from "node:test";
 import { detectFormType } from "./detectFormType.js";
-import { ltmTenderForms } from "../data/ltmTenderForms.js";
 
-afterEach(() => { delete globalThis.document; });
-
-for (const title of ["Activity Form", "Activities Form", "  ACTIVITIES\n FORM  ", "Activities Form (Form e-PW2B-4)"]) {
-  test(`detects ${JSON.stringify(title)} as activities_form when injected`, () => {
-    globalThis.document = { querySelector: (selector) => {
-      assert.equal(selector, "#divFormName");
-      return { cloneNode: () => ({ textContent: title, querySelectorAll: () => [] }) };
-    } };
-    const injected = (0, eval)(`(${detectFormType.toString()})`);
-    assert.equal(injected(ltmTenderForms.forms), "activities_form");
-  });
+function textElement(text) {
+  return {
+    textContent: text,
+    cloneNode: () => ({
+      textContent: text,
+      querySelectorAll: () => [],
+    }),
+  };
 }
 
-test("unrelated headings remain unsupported", () => {
-  globalThis.document = { querySelector: () => ({
-    cloneNode: () => ({ textContent: "Activities Report", querySelectorAll: () => [] }),
-  }) };
-  assert.equal(detectFormType(ltmTenderForms.forms), null);
+function matrix(headers, { tableCount = 1 } = {}) {
+  return {
+    querySelectorAll: selector => selector === "th"
+      ? headers.map(textElement)
+      : Array.from({ length: tableCount }, () => ({})),
+  };
+}
+
+function form({ fType = "na", priceBid = "no", matrices = [], source = "" } = {}) {
+  const matrixElements = matrices.map(item => matrix(item.headers, item));
+  const values = {
+    "#fType": fType,
+    "#hdnPriceBid": priceBid,
+  };
+
+  return {
+    innerHTML: source,
+    querySelector: selector => values[selector] === undefined
+      ? null
+      : { value: values[selector] },
+    querySelectorAll: selector => selector === "#FormMatrix"
+      ? matrixElements
+      : [],
+  };
+}
+
+test("detects Activities Form from explicit metadata", () => {
+  assert.equal(detectFormType(form({ fType: "activities" })), "activities_form");
 });
 
-for (const suffix of ["01", "02", "03", "04"]) {
-  test(`detects numbered BOQ heading :${suffix}`, () => {
-    globalThis.document = { querySelector: () => ({
-      cloneNode: () => ({
-        textContent: `Priced Bill of Quantities (BOQ) :${suffix}`,
-        querySelectorAll: () => [],
-      }),
-    }) };
-    assert.equal(detectFormType(ltmTenderForms.forms), "priced_bill_of_quantities");
-  });
-}
+test("detects Activities Form from matrix headers", () => {
+  assert.equal(detectFormType(form({
+    matrices: [{
+      headers: ["Sr. No.", "Activity Name", "Description", "Physical Progress (%)", "Activity Duration (In Days)"],
+    }],
+  })), "activities_form");
+});
 
-for (const title of [
-  "Foundation Part", "  FOUNDATION\n PART  ", "Foundation Part :01",
-  "Ground Floor", "Ground Floor :02",
-  "1st Floor", "Roof Chilacotha and OHWR", "ROOF CHILACOTHA AND OHWR :03",
-  "Part -e Sanatary", "Electrical", "Tubewell", "Bed Room",
-]) {
-  test(`detects ${JSON.stringify(title)} as the BOQ form`, () => {
-    globalThis.document = { querySelector: () => ({
-      cloneNode: () => ({ textContent: title, querySelectorAll: () => [] }),
-    }) };
-    const { priced_bill_of_quantities, ...forms } = ltmTenderForms.forms;
-    assert.equal(detectFormType({ ...forms, priced_boq: priced_bill_of_quantities }), "priced_boq");
-  });
-}
+test("detects Tenderer Information across repeated FormMatrix ids", () => {
+  assert.equal(detectFormType(form({
+    matrices: [
+      { headers: ["Name", "Position", "Years of General Experience", "Years of Specific Experience"] },
+      { headers: ["Type of Equipment", "Condition"] },
+      { headers: ["Source of Financing", "Amount Available"] },
+      { headers: ["Tenderer's legal title", "Tenderer's registered address"] },
+    ],
+  })), "tenderer_information");
+});
+
+test("detects e-Tender Submission Letter from declaration headers", () => {
+  assert.equal(detectFormType(form({
+    matrices: [{ headers: ["Description", "Tenderer's Response"] }],
+  })), "e_tender_submission_letter");
+});
+
+test("detects Personnel Information as a structural fallback", () => {
+  assert.equal(detectFormType(form({
+    matrices: [
+      { headers: ["Name", "Position", "Years of General Experience"], tableCount: 1 },
+      { headers: ["Personnel Name", "Experience"], tableCount: 1 },
+    ],
+  })), "personnel_information");
+});
+
+test("detects Tenderer's Quoted Price from fType", () => {
+  assert.equal(detectFormType(form({
+    fType: "TQP",
+    priceBid: "yes",
+  })), "tenderers_quoted_price");
+});
+
+test("detects Estimate by PE from price formulas", () => {
+  assert.equal(detectFormType(form({
+    priceBid: "yes",
+    source: "6*7 TOTAL(WORD(amount))",
+  })), "estimate_by_pe");
+});
+
+test("detects BOQ from item, quantity, and unit-price headers", () => {
+  assert.equal(detectFormType(form({
+    matrices: [{ headers: ["Item Description", "Quantity", "Unit Price"] }],
+  })), "priced_boq");
+});
+
+test("returns null when evidence is insufficient", () => {
+  assert.equal(detectFormType(form()), null);
+});

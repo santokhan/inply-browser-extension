@@ -1,96 +1,82 @@
-// Passed directly to executeScript. Keep detection independent of module scope.
-export function detectFormType(forms) {
-    const titleElement = document.querySelector("#divFormName");
+// Detect the current e-GP form from metadata and matrix structure.
+// The function accepts a DOM form when called directly. When injected by the
+// extension, it falls back to the page's #frmBidSubmit element.
+export function detectFormType(formOrForms) {
+  const form = formOrForms?.querySelector
+    ? formOrForms
+    : document.querySelector("#frmBidSubmit");
 
-    if (!titleElement) return null;
+  if (!form) return null;
 
-    // Extract heading without dashboard button
-    const heading = titleElement.cloneNode(true);
-    heading.querySelectorAll("a, span").forEach(el => el.remove());
+  const value = selector => form.querySelector(selector)?.value
+    ?.trim()
+    .toLowerCase() || "";
+  const source = form.innerHTML.toLowerCase();
+  const priceBid = value("#hdnPriceBid");
+  const fType = value("#fType");
+  const textOf = element => {
+    const clone = element.cloneNode(true);
+    clone.querySelectorAll("script, style").forEach(node => node.remove());
+    return clone.textContent.replace(/\s+/g, " ").trim().toLowerCase();
+  };
 
-    const currentTitle = heading.textContent
-        .replace(/\s+/g, " ")
-        .trim()
-        .toLowerCase();
+  // Some e-GP pages repeat the same id for several matrix tables.
+  const matrices = [...form.querySelectorAll("#FormMatrix")];
+  const tables = matrices.flatMap(matrix => [
+    ...matrix.querySelectorAll('tbody[id^="MainTable"]')
+  ]);
+  const headers = matrices.flatMap(matrix => [
+    ...matrix.querySelectorAll("th")
+  ].map(textOf));
+  const has = (...names) => names.every(name => headers.includes(name));
+  const tableCount = tables.length;
 
-    // Form aliases
-    const aliases = {
-        e_tender_submission_letter: [
-            "e-tender submission letter",
-            "tender submission letter"
-        ],
-        tenderer_information: [
-            "tenderer information form",
-            "tenderer information"
-        ],
-        activities_form: [
-            "activity form",
-            "activities form"
-        ],
-        personnel_information: [
-            "personnel information"
-        ],
-        priced_boq: [
-            "priced bill of quantities (boq)",
-            "priced bill of quantities",
-            "boq",
-            // BOQ forms whose Fill page shows the work section as its heading.
-            // Keep in sync with the BOQ markers in utils/pageParser.js.
-            "foundation part",
-            "ground floor",
-            "1st floor",
-            "roof chilacotha and ohwr",
-            "part -e sanatary",
-            "electrical",
-            "tubewell",
-            "bed room"
-        ],
-        tenderers_quoted_price: [
-            "tenderer's quoted price",
-            "tenderers quoted price"
-        ]
-    };
+  // Explicit values are stronger than structural heuristics.
+  if (fType === "activities") return "activities_form";
+  if (fType === "tqp") return "tenderers_quoted_price";
 
-    // Normalize title by removing form number
-    const normalize = title => title
-        .replace(/\s*\(form\s+[^)]*\)/gi, "")
-        // BOQ headings are numbered per lot/item (for example, "BOQ :01").
-        .replace(/\s*:\s*\d+\s*$/i, "")
-        .replace(/\s+/g, " ")
-        .trim();
+  // Non-price forms with distinctive matrix structures.
+  const isSubmissionLetter = tableCount === 1 &&
+    has("description", "tenderer's response");
 
-    const normalizedTitle = normalize(currentTitle);
+  const tendererSections = [
+    has("name", "position", "years of general experience", "years of specific experience"),
+    has("type of equipment", "condition"),
+    has("source of financing", "amount available"),
+    has("tenderer's legal title", "tenderer's registered address")
+  ].filter(Boolean).length;
 
-    // Check configured forms and aliases
-    for (const [key, form] of Object.entries(forms)) {
-        const configuredName = normalize(
-            form.name.replace(/\s+form$/i, "")
-        );
+  if (isSubmissionLetter) return "e_tender_submission_letter";
+  if (tendererSections >= 3) return "tenderer_information";
 
-        const possibleNames = [
-            configuredName,
-            ...(aliases[key] || [])
-        ];
+  const isActivities = has("activity name", "physical progress (%)") &&
+    headers.some(header => header.includes("activity duration"));
+  if (isActivities) return "activities_form";
 
-        if (possibleNames.some(name => {
-            const normalizedName = normalize(name).toLowerCase();
+  // Price forms are separated by their formula signatures.
+  if (priceBid === "yes") {
+    const hasN100 = /n_100/i.test(source);
+    const hasQuantityPrice = /\b\d+\s*\*\s*\d+\b/.test(source);
+    const hasWord = /word\s*\(/i.test(source);
+    const hasTotal = /total\s*\(/i.test(source);
 
-            return normalizedTitle === normalizedName;
-        })) {
-            return key;
-        }
+    if (hasN100 || (hasWord && hasTotal && !hasQuantityPrice)) {
+      return "tenderers_quoted_price";
     }
-
-    // Check additional forms not in configuration
-    for (const [key, names] of Object.entries(aliases)) {
-        if (forms[key]) continue;
-
-        if (names.some(name =>
-            normalizedTitle === normalize(name).toLowerCase()
-        )) {
-            return key;
-        }
+    if (hasQuantityPrice && hasWord && hasTotal) {
+      return "estimate_by_pe";
     }
+  }
 
-    return null;
+  // Personnel is a fallback only after the more specific tenderer structure.
+  if (tableCount > 1 && has("name", "position")) {
+    return "personnel_information";
+  }
+
+  // BOQ requires its own distinctive item/quantity/price headers.
+  if (has("item description", "quantity", "unit price")) {
+    return "priced_boq";
+  }
+
+  return null;
 }
