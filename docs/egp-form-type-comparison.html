@@ -105,7 +105,7 @@
             <th>Property</th>
             <th>TQP</th>
             <th>Personnel Information</th>
-            <th>Estimate by PE</th>
+            <th>Priced BOQ / Estimate by PE</th>
             <th>Activities Form</th>
             <th>Tenderer Information</th>
             <th>e-Tender Submission Letter</th>
@@ -160,7 +160,7 @@
             <th>Criteria</th>
             <th>Tenderer's Quoted Price (TQP)</th>
             <th>Personnel Information</th>
-            <th>Estimate by the Procuring Entity</th>
+            <th>Priced BOQ / Estimate by the Procuring Entity</th>
           </tr>
         </thead>
         <tbody>
@@ -297,9 +297,10 @@
               calculation formulas observed in the inspected sections.</td>
           </tr>
           <tr>
-            <td><strong>Estimate by PE</strong></td>
+            <td><strong>Priced BOQ / Estimate by PE</strong></td>
             <td><code>hdnPriceBid === "yes"</code> with empty <code>fType</code>; quantity and unit-price inputs;
-              multiplication formula such as <code>6*7</code>; amount and grand-total calculations.</td>
+              multiplication formula such as <code>6*7</code>; amount and grand-total calculations. This is treated as
+              the priced BOQ category.</td>
           </tr>
           <tr>
             <td><strong>Activities Form</strong></td>
@@ -486,7 +487,7 @@
     <ul>
       <li><code>frmBidSubmit</code>, the form action, and <code>FormMatrix</code> are shared by all three samples; do
         not use them as form-type identifiers.</li>
-      <li><code>hdnPriceBid === "yes"</code> does not distinguish TQP from Estimate by PE.</li>
+      <li><code>hdnPriceBid === "yes"</code> does not distinguish TQP from the priced BOQ / Estimate by PE category.</li>
       <li><code>TOTAL()</code> and <code>WORD()</code> are shared by the two price forms, so they are not sufficient
         alone.</li>
       <li>Column count is a supporting heuristic, not a guaranteed unique identifier.</li>

@@ -63,7 +63,8 @@ function detectFormType(form) {
             return "tenderers_quoted_price";
         }
         if (hasQuantityPrice && hasWord && hasTotal) {
-            return "estimate_by_pe";
+            // Estimate by PE is a visible variant of the priced BOQ form.
+            return "priced_boq";
         }
     }
 
@@ -98,10 +99,14 @@ console.log("Detected form:", formType);
 | `fType=activities`, or activity/day-duration headers | `activities_form` |
 | Multiple matrices with personnel/experience headers | `personnel_information` |
 | `Item Description`, `Quantity`, and `Unit Price` headers | `priced_boq` |
-| `fType=TQP`, or quoted-price formula signatures | `tenderers_quoted_price` |
+| `fType=TQP`, or `N_100` quoted-price signatures | `tenderers_quoted_price` |
+| Quantity × unit-price, `TOTAL()`, and `WORD()` formulas | `priced_boq` |
 | Missing or conflicting evidence | `null` |
 
 This function returns only the form type key, making it easy to use throughout the extension.
+
+`Estimate by PE` is a visible form variant, not a separate fillable type. Its quantity × unit-price formulas are
+normalized to the existing `priced_boq` form key so the same BOQ preset and filling path are used.
 
 ## Activities Form details
 

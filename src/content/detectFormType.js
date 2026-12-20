@@ -28,6 +28,10 @@ export function detectFormType(formOrForms) {
   const headers = matrices.flatMap(matrix => [
     ...matrix.querySelectorAll("th")
   ].map(textOf));
+  const matrixSelectCount = matrices.reduce(
+    (count, matrix) => count + matrix.querySelectorAll("select").length,
+    0,
+  );
   const has = (...names) => names.every(name => headers.includes(name));
   const tableCount = tables.length;
 
@@ -64,8 +68,14 @@ export function detectFormType(formOrForms) {
       return "tenderers_quoted_price";
     }
     if (hasQuantityPrice && hasWord && hasTotal) {
-      return "estimate_by_pe";
+      // Estimate-by-PE is another visible variant of the same fillable
+      // priced-BOQ form category.
+      return "priced_boq";
     }
+
+    // BOQ pages can use different visible titles. Select controls inside a
+    // price matrix are a stronger fill signature than the page heading.
+    if (matrixSelectCount > 0) return "priced_boq";
   }
 
   // Personnel is a fallback only after the more specific tenderer structure.
@@ -74,7 +84,7 @@ export function detectFormType(formOrForms) {
   }
 
   // BOQ requires its own distinctive item/quantity/price headers.
-  if (has("item description", "quantity", "unit price")) {
+  if (has("item description", "quantity", "unit price") || matrixSelectCount > 0) {
     return "priced_boq";
   }
 

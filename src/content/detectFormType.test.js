@@ -83,11 +83,11 @@ test("detects Tenderer's Quoted Price from fType", () => {
   })), "tenderers_quoted_price");
 });
 
-test("detects Estimate by PE from price formulas", () => {
+test("normalizes Estimate by PE to the priced BOQ form", () => {
   assert.equal(detectFormType(form({
     priceBid: "yes",
     source: "6*7 TOTAL(WORD(amount))",
-  })), "estimate_by_pe");
+  })), "priced_boq");
 });
 
 test("detects BOQ from item, quantity, and unit-price headers", () => {
