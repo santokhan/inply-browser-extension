@@ -180,7 +180,10 @@ for (const formType of [...Object.keys(ltmTenderForms.forms), null, "unsupported
     assert.equal(result.ok, Boolean(form));
     assert.deepEqual(actions, form ? ["fill", "signAndVerify", "encrypt", "save"] : []);
     assert.equal(result.formType, formType);
-    assert.deepEqual(fills, form ? [{ action: "fillLtmForm", formKey: formType, form }] : []);
+    assert.deepEqual(fills, form ? [{
+      action: "fillLtmForm", formKey: formType, form,
+      detectedFormType: formType === "priced_bill_of_quantities" ? "priced_boq" : formType,
+    }] : []);
   });
 }
 
@@ -268,6 +271,7 @@ test("search waits for navigation and controls, then sends the selected tender I
   assert.equal(messages[1].tenderId, "1234");
   assert.deepEqual(messages[2], {
     action: "fillLtmForm", formKey: "activities_form", form: ltmTenderForms.forms.activities_form,
+    detectedFormType: "activities_form",
   });
   assert.deepEqual(steps, [openTenderDashboard, openTenderPreparation, openFirstFillLink, detectFormType]);
 });

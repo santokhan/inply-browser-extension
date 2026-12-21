@@ -32,13 +32,14 @@ async function sendActionWithRetry(tabId, action, password) {
   // available. Give the page a short window to settle before failing.
   for (let attempt = 0; attempt < 12; attempt += 1) {
     try {
-      lastResult = await chrome.tabs.sendMessage(tabId, { action });
+      lastResult = await chrome.tabs.sendMessage(tabId, { action }, { frameId: 0 });
       if (lastResult?.message?.includes(`No content-script handler is registered for action "${action}"`)) {
         if (action === "signAndVerify") lastResult = await sendSignAndVerifyMessage(tabId, password);
         else lastResult = await sendSaveMessage(tabId);
       }
     } catch (error) {
-      if (!String(error?.message || error).includes("Receiving end does not exist")) throw error;
+      const message = String(error?.message || error);
+      if (!/Receiving end does not exist|message port closed|message channel closed|document.*unloaded|frame.*removed/i.test(message)) throw error;
       if (action === "signAndVerify") lastResult = await sendSignAndVerifyMessage(tabId, password);
       else lastResult = await sendSaveMessage(tabId);
     }

@@ -65,8 +65,14 @@ async function fillDetectedTenderForm(tabId, formType, ltmForms) {
   const formKey = formType === "priced_boq" ? "priced_bill_of_quantities" : formType;
   const form = ltmForms[formKey];
   if (!form) return { ok: false, formType, message: "Could not identify a supported form to fill." };
+  const detectedFormType = formKey === "priced_bill_of_quantities" ? "priced_boq" : formType;
   const filled = await runFillSignEncryptSave(tabId, {
-    beforeRun: () => sendLtmMessage(tabId, { action: "fillLtmForm", formKey, form }),
+    // Pass the already detected type through to the page parser. This is the
+    // same identity check used by the LTM Form panel and prevents automation
+    // from filling/signing a stale or different form after navigation.
+    beforeRun: () => sendLtmMessage(tabId, {
+      action: "fillLtmForm", formKey, form, detectedFormType,
+    }),
   });
   if (!filled?.ok) {
     return { ...filled, ok: false, formType, message: filled?.message || `Could not fill ${form.name}.` };

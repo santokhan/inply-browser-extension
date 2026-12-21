@@ -40,7 +40,7 @@ async function connect(tabId, resetRouter) {
 export async function sendLtmMessage(tabId, message) {
   let resetRouter = false;
   try {
-    const result = await chrome.tabs.sendMessage(tabId, message);
+    const result = await chrome.tabs.sendMessage(tabId, message, { frameId: 0 });
     if (!needsConnection(result)) return result;
   } catch (error) {
     if (!String(error?.message || error).includes("Receiving end does not exist")) throw error;
@@ -53,7 +53,7 @@ export async function sendLtmMessage(tabId, message) {
     pendingConnections.set(tabId, pending);
   }
   await pending;
-  const result = await chrome.tabs.sendMessage(tabId, message);
+  const result = await chrome.tabs.sendMessage(tabId, message, { frameId: 0 });
   if (!needsConnection(result)) return result;
   throw new Error("LTM editing could not connect. Reload the webpage and try again.");
 }
