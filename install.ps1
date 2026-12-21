@@ -1,6 +1,11 @@
+param(
+    [string]$Version = '1.1.16',
+    [string]$PackagePath = ''
+)
+
 $ErrorActionPreference = 'Stop'
 
-$version = '1.1.15'
+$version = $Version
 $zipName = "tenddoo-$version.zip"
 $url = "https://github.com/santokhan/download/raw/refs/heads/main/$zipName"
 $tempDir = Join-Path $env:TEMP 'tenddoo-extension-install'
@@ -15,14 +20,24 @@ try {
         Remove-Item -LiteralPath $extractDir -Recurse -Force
     }
 
-    Write-Host "`n2. Downloading extension..." -ForegroundColor Cyan
-    $requestParams = @{
-        Uri                = $url
-        OutFile            = $zipFile
-        UseBasicParsing    = $true
-        ErrorAction        = 'Stop'
+    Write-Host "`n2. Preparing extension package..." -ForegroundColor Cyan
+    $localPackage = if ($PackagePath) {
+        $PackagePath
+    } else {
+        Join-Path $PSScriptRoot $zipName
     }
-    Invoke-WebRequest @requestParams
+    if (Test-Path -LiteralPath $localPackage -PathType Leaf) {
+        Copy-Item -LiteralPath $localPackage -Destination $zipFile -Force
+    } else {
+        Write-Host "Downloading $zipName..." -ForegroundColor DarkGray
+        $requestParams = @{
+            Uri                = $url
+            OutFile            = $zipFile
+            UseBasicParsing    = $true
+            ErrorAction        = 'Stop'
+        }
+        Invoke-WebRequest @requestParams
+    }
 
     if (!(Test-Path -LiteralPath $zipFile) -or (Get-Item -LiteralPath $zipFile).Length -eq 0) {
         throw 'Download failed or the ZIP file is empty.'
