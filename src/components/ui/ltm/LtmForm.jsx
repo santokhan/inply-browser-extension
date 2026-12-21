@@ -9,6 +9,7 @@ import { sendLtmMessage } from "../../../utils/ltmMessaging";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import { tenantCustomersPath } from "../../../data/tenantCustomerPaths";
 import { resolveTenderCustomer } from "../../../utils/tenderCustomer";
+import { detectFormType } from "../../../content/detectFormType";
 
 const DEFAULT_FORM_ORDER = Object.keys(ltmTenderForms.forms);
 
@@ -31,6 +32,27 @@ function storageError(error, fallback) {
     return "Firestore denied access to your LTM forms. Update the ltmTenderForms/{tenantUid} security rule to allow the signed-in owner, then retry.";
   }
   return error.message || fallback;
+}
+
+async function verifyLtmFormIdentifier(tabId, formKey) {
+  const [execution] = await chrome.scripting.executeScript({
+    target: { tabId, frameIds: [0] },
+    func: detectFormType,
+  });
+  const detectedFormType = execution?.result ?? null;
+  const expectedFormType = formKey === "priced_bill_of_quantities"
+    ? "priced_boq"
+    : formKey;
+
+  if (detectedFormType !== expectedFormType) {
+    throw new Error(
+      detectedFormType
+        ? `This page was identified as ${detectedFormType}, not ${expectedFormType}.`
+        : "Could not identify the form on this page.",
+    );
+  }
+
+  return detectedFormType;
 }
 
 export default function LtmForm() {
@@ -205,8 +227,11 @@ export default function LtmForm() {
                 {form.name}
                 <div className="flex gap-1 mt-1">
                   <FillSignEncryptSave
-                    beforeRun={(tabId) => {
-                      return sendLtmMessage(tabId, { action: "fillLtmForm", formKey: key, form });
+                    beforeRun={async (tabId) => {
+                      const detectedFormType = await verifyLtmFormIdentifier(tabId, key);
+                      return sendLtmMessage(tabId, {
+                        action: "fillLtmForm", formKey: key, form, detectedFormType,
+                      });
                     }}
                     className="sm whitespace-nowrap"
                     disabled={saving !== null || (runningForm !== null && runningForm !== key) || (key === "tenderer_information" && !customerKey)}

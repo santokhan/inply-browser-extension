@@ -378,9 +378,14 @@ export function installPageParser() {
     });
   }
 
-  function fillLtmForm(formKey, form) {
+  function fillLtmForm(formKey, form, detectedFormType) {
     const normalize = (value) => String(value ?? "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
-    if (!matchesLtmForm(formKey)) {
+    const expectedFormType = formKey === "priced_bill_of_quantities"
+      ? "priced_boq"
+      : formKey;
+    if (detectedFormType
+      ? detectedFormType !== expectedFormType
+      : !matchesLtmForm(formKey)) {
       return { ok: false, message: `Open ${form?.name || "the matching LTM form"} before filling and signing.` };
     }
     // This form has no preset fields; leave its existing contents in place.
@@ -430,7 +435,11 @@ export function installPageParser() {
     return { ok: true, count: assignments.length };
   }
 
-  window.InplyContentRouter?.register("fillLtmForm", (message) => fillLtmForm(message.formKey, message.form));
+  window.InplyContentRouter?.register("fillLtmForm", (message) => fillLtmForm(
+    message.formKey,
+    message.form,
+    message.detectedFormType,
+  ));
 
   // https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/runtime/onMessage
   window.InplyContentRouter?.register([

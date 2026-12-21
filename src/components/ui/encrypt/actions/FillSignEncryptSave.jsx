@@ -91,9 +91,7 @@ export function FillSignEncryptSave({
       if (!result.ok) toast.info(result.message);
     } catch (error) {
       console.error(error);
-      toast.info(
-        "This page cannot be controlled by the extension. Reload the page and try again.",
-      );
+      toast.info(error?.message || "This page cannot be controlled by the extension. Reload the page and try again.");
     } finally {
       setRunning(false);
       onRunningChange?.(false);

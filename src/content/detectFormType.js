@@ -4,7 +4,8 @@
 export function detectFormType(formOrForms) {
   const form = formOrForms?.querySelector
     ? formOrForms
-    : document.querySelector("#frmBidSubmit");
+    : document.querySelector("#frmBidSubmit")
+      || [...document.querySelectorAll("form")].find(candidate => candidate.querySelector("#FormMatrix"));
 
   if (!form) return null;
 
@@ -85,7 +86,11 @@ export function detectFormType(formOrForms) {
   }
 
   // BOQ requires its own distinctive item/quantity/price headers.
-  if (has("item description", "quantity", "unit price")
+  const isPricedBoq = has("item description", "quantity", "unit price")
+    || (headers.some(header => header.includes("description of item"))
+      && headers.some(header => header.includes("quantity"))
+      && headers.some(header => header.includes("unit rates or prices")));
+  if (isPricedBoq
     || matrixSelectCount > 0 || formSelectCount > 0) {
     return "priced_boq";
   }

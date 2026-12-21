@@ -96,6 +96,15 @@ test("detects BOQ from item, quantity, and unit-price headers", () => {
   })), "priced_boq");
 });
 
+test("detects estimate-by-PE BOQ headers without relying on the visible title", () => {
+  assert.equal(detectFormType(form({
+    matrices: [{ headers: [
+      "Item no.", "Description of Item", "Quantity",
+      "Unit rates or prices (in figures) (BDT)",
+    ] }],
+  })), "priced_boq");
+});
+
 test("returns null when evidence is insufficient", () => {
   assert.equal(detectFormType(form()), null);
 });
