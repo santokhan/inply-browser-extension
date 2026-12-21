@@ -3,6 +3,7 @@ import { isSiteUrl } from "../../../config/site";
 import { ltmTenderForms } from "../../../data/ltmTenderForms";
 import { openFirstFillLink, openTenderDashboard, openTenderPreparation } from "../../../content/tender";
 import { openTenderBrief, readTenderPage, readTenderResult } from "../../../content/noticeGather";
+import { detectFormType } from "../../../content/detectFormType";
 import { resolveCustomerLogout } from "../../../content/customerLogout";
 import { sendLtmMessage } from "../../../utils/ltmMessaging";
 import { clickAllTendersLink } from "../../../utils/prepareNoticeAction";
@@ -40,14 +41,16 @@ export default function TestActions() {
     return tab;
   }
 
-  async function executePageScript(tabId, func, args = []) {
+  async function executePageScript(tabId, func, args = [], { allowNull = false } = {}) {
     const [execution] = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
       func,
       args,
     });
     const pageResult = execution?.result;
-    if (pageResult == null || pageResult?.ok === false) throw new Error(pageResult?.message || "The e-GP page script failed.");
+    if ((!allowNull && pageResult == null) || pageResult?.ok === false) {
+      throw new Error(pageResult?.message || "The e-GP page script failed.");
+    }
     return pageResult;
   }
 
@@ -109,6 +112,12 @@ export default function TestActions() {
         <summary className="cursor-pointer text-sm font-semibold">LTM page filling scripts</summary>
         <p className="mt-1 text-xs text-gray-500">Each button runs only the selected form filling script on the matching e-GP form.</p>
         <div className="mt-2 flex flex-wrap gap-2">
+          <TestButton disabled={disabled} onClick={action("Form identifier", async (tab) => {
+            const identifier = await executePageScript(tab.id, detectFormType, [], { allowNull: true });
+            return identifier
+              ? { ok: true, identifier }
+              : { ok: true, message: "No form identifier detected on this page." };
+          })}>Form identifier</TestButton>
           {formEntries.map(([formKey, form]) => (
             <TestButton key={formKey} disabled={disabled} onClick={action(`Fill ${form.name}`, async (tab) => {
               const response = await sendLtmMessage(tab.id, { action: "fillLtmForm", formKey, form });
