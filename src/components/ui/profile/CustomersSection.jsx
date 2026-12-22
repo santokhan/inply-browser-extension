@@ -4,9 +4,7 @@ import {
   FileText,
   Megaphone,
   ShoppingBasket,
-  Users,
 } from "lucide-react";
-import SectionTitle from "../../shared/SectionTitle";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../shared/Tab";
@@ -73,9 +71,6 @@ function LoggedInCustomer({ customer }) {
               <TabsTrigger value="test">Test</TabsTrigger>
             )}
           </TabsList>
-          <div className="shrink-0">
-            <OpenFillLink />
-          </div>
         </div>
 
         <TabsContent value="notice">
@@ -95,24 +90,29 @@ function LoggedInCustomer({ customer }) {
             className="border-t border-gray-200 pt-3"
           >
             <div className="flex items-center gap-2 px-3">
-              <h3
-                id="ltm-form-heading"
-                className="text-sm font-semibold text-gray-800"
-              >
-                LTM Form
-              </h3>
-              <a
-                href={LTM_GUIDE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Learn how the LTM form works on the Tenddoo website"
-                className="inline-flex shrink-0 items-center rounded p-0.5 text-gray-500 transition-colors hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
-              >
-                <ExternalLink size={13} aria-hidden="true" />
-                <span className="sr-only">
-                  How the LTM form works (opens in a new tab)
-                </span>
-              </a>
+              <div className="grow flex items-center gap-2 px-3">
+                <h3
+                  id="ltm-form-heading"
+                  className="text-sm font-semibold text-gray-800"
+                >
+                  LTM Form
+                </h3>
+                <a
+                  href={LTM_GUIDE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Learn how the LTM form works on the Tenddoo website"
+                  className="inline-flex shrink-0 items-center rounded p-0.5 text-gray-500 transition-colors hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
+                >
+                  <ExternalLink size={13} aria-hidden="true" />
+                  <span className="sr-only">
+                    How the LTM form works (opens in a new tab)
+                  </span>
+                </a>
+              </div>
+              <div className="">
+                <OpenFillLink />
+              </div>
             </div>
             <LtmForm />
             <LtmEncryptActions />

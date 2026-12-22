@@ -485,7 +485,7 @@ export default function TenderBasket({ customer }) {
           </label>
         </div>
 
-        <div className="">
+        <div className="py-1">
           {loading ? (
             <p role="status" className="p-2 text-xs text-gray-500">
               Loading tenders...
