@@ -72,16 +72,18 @@ function TenderIdRow({ id, busy, onOpenDashboard, onSearch, onEnroll, onRemove }
         Auto Fill
       </button>
 
-      <button
-        type="button"
-        disabled={busy}
-        aria-label={`Automate tender submission for ${id}`}
-        title="Automate Tender Submission"
-        className="secondary flex shrink-0 gap-1 items-center justify-center py-1.5! px-2! text-xs!"
-        onClick={() => { }}
-      >
-        Encrypt
-      </button>
+      {import.meta.env.DEV &&
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={`Automate tender submission for ${id}`}
+          title="Automate Tender Submission"
+          className="secondary flex shrink-0 gap-1 items-center justify-center py-1.5! px-2! text-xs!"
+          onClick={() => { }}
+        >
+          Encrypt
+        </button>
+      }
 
       <button
         type="button"
