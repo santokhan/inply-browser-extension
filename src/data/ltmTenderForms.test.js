@@ -15,6 +15,13 @@ test("activities_form saves take precedence over the old key", () => {
   assert.equal(forms.activities_form.values.activity.activity_duration_days, "75");
 });
 
+test("invalid saved candidate types fall back to the supported default", () => {
+  const forms = restoreLtmForms({
+    personnel_information: { values: { candidate_details: { proposed_position_type: "Copy Enclosed" } } },
+  });
+  assert.equal(forms.personnel_information.values.candidate_details.proposed_position_type, "Prime Candidate");
+});
+
 test("automation restores saved presets and details for the selected customer", () => {
   const forms = getCustomerLtmForms({
     forms: { activities_form: { values: { activity: { activity_duration_days: "75" } } } },

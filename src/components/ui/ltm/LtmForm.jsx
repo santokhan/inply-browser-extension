@@ -18,6 +18,8 @@ const PINNED_FIELDS = {
   tenderer_information: { section: "financial_resources", field: "amount_available" },
 };
 
+const CANDIDATE_TYPES = ["Prime Candidate", "Alternative Candidate"];
+
 function pinFirst(entries, key) {
   const index = entries.findIndex(([entryKey]) => entryKey === key);
   return index > 0 ? [entries[index], ...entries.slice(0, index), ...entries.slice(index + 1)] : entries;
@@ -266,15 +268,28 @@ export default function LtmForm() {
                             className="block text-xs rounded-md bg-primary-50 px-2 py-2"
                           >
                             <span className="text-gray-600">{fieldLabel(field)}</span>
-                            <input
-                              type="text"
-                              value={value}
-                              disabled={saving !== null || runningForm !== null || (key === "tenderer_information" && section === "tenderer_details" && !customerKey)}
-                              onFocus={() => highlightField(key, form, section, field, true)}
-                              onBlur={() => highlightField(key, form, section, field, false)}
-                              onChange={(event) => updateValue(key, section, field, event.target.value)}
-                              className="default mt-1 bg-white"
-                            />
+                            {key === "personnel_information" && section === "candidate_details" && field === "proposed_position_type" ? (
+                              <select
+                                value={value}
+                                disabled={saving !== null || runningForm !== null}
+                                onFocus={() => highlightField(key, form, section, field, true)}
+                                onBlur={() => highlightField(key, form, section, field, false)}
+                                onChange={(event) => updateValue(key, section, field, event.target.value)}
+                                className="default mt-1 bg-white"
+                              >
+                                {CANDIDATE_TYPES.map((candidateType) => <option key={candidateType} value={candidateType}>{candidateType}</option>)}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                value={value}
+                                disabled={saving !== null || runningForm !== null || (key === "tenderer_information" && section === "tenderer_details" && !customerKey)}
+                                onFocus={() => highlightField(key, form, section, field, true)}
+                                onBlur={() => highlightField(key, form, section, field, false)}
+                                onChange={(event) => updateValue(key, section, field, event.target.value)}
+                                className="default mt-1 bg-white"
+                              />
+                            )}
                           </label>
                         ))}
                       </div>

@@ -103,6 +103,14 @@ export const ltmTenderForms = {
   },
 };
 
+const CANDIDATE_TYPES = ["Prime Candidate", "Alternative Candidate"];
+
+function restoreCandidateType(value, fallback) {
+  if (typeof value !== "string") return fallback;
+  const normalized = value.replace(/\u200D/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  return CANDIDATE_TYPES.find((candidate) => candidate.toLowerCase() === normalized) || fallback;
+}
+
 export function restoreLtmForms(stored = {}) {
   return Object.fromEntries(Object.entries(ltmTenderForms.forms).map(([key, form]) => [
     key,
@@ -117,7 +125,10 @@ export function restoreLtmForms(stored = {}) {
           const legacyCandidateType = key === "personnel_information"
             && section === "candidate_details" && field === "proposed_position_type"
             && typeof value === "string" && value.trim().toLowerCase() === "copy enclosed";
-          return [field, typeof value === "string" && !legacyCandidateType ? value : fallback];
+          if (key === "personnel_information" && section === "candidate_details" && field === "proposed_position_type") {
+            return [field, legacyCandidateType ? fallback : restoreCandidateType(value, fallback)];
+          }
+          return [field, typeof value === "string" ? value : fallback];
         })),
       ])),
     } : form,
