@@ -9,6 +9,7 @@
   overscroll-behavior-x: contain;
   padding: 4px 8px max(4px, env(safe-area-inset-bottom));
   border-top: 1px solid #dbe3ec;
+  border-radius: 12px 12px 0 0;
   background: #fff;
   box-shadow: 0 -3px 14px rgb(15 23 42 / 12%);
   font-family: Arial, sans-serif;
@@ -21,9 +22,17 @@
 
 #tenddoo-footer-menu nav {
   display: flex;
+  align-items: center;
   gap: 4px;
   width: max-content;
   min-width: 100%;
+}
+
+#tenddoo-footer-menu .footer-divider {
+  flex: 0 0 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: #cfe1b3;
 }
 
 #tenddoo-footer-menu button {
@@ -36,19 +45,29 @@
   padding: 0 10px;
   border-radius: 8px;
   box-sizing: border-box;
-  color: #1e3a5f;
+  border: 1px solid #6a9d3c;
+  background-image: linear-gradient(to top, #78a951, #a9db80);
+  box-shadow: 0 2px 4px rgb(20 36 13 / 20%);
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition: background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
-#tenddoo-footer-menu button:hover,
+#tenddoo-footer-menu button:hover {
+  border-color: #527e2c;
+  background-image: linear-gradient(to top, #6d9c47, #9dce74);
+  box-shadow: 0 3px 7px rgb(20 36 13 / 24%);
+  color: #fff;
+  text-decoration: none;
+}
+
 #tenddoo-footer-menu button:focus-visible {
-  background: #edf4fb;
-  color: #075985;
-  outline: 2px solid #075985;
-  outline-offset: -2px;
+  color: #fff;
+  outline: 2px solid #8cb553;
+  outline-offset: 2px;
 }
 
 #tenddoo-footer-menu button:disabled {
@@ -56,8 +75,71 @@
   opacity: 0.65;
 }
 
+#tenddoo-footer-menu input.footer-input {
+  all: revert;
+  width: 80px;
+  min-height: 32px;
+  box-sizing: border-box;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 5px 10px;
+  color: #1e3a5f;
+  background: #f8fafc;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  line-height: 20px;
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 5%), 0 1px 2px rgb(15 23 42 / 4%);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+#tenddoo-footer-menu input.footer-input.activities-input {
+  width: 56px;
+  padding: 4px 6px;
+}
+
+#tenddoo-footer-menu input.footer-input::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+#tenddoo-footer-menu input.footer-input:hover {
+  border-color: #94a3b8;
+  background: #fff;
+}
+
+#tenddoo-footer-menu input.footer-input:focus {
+  border-color: #075985;
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(7 89 133 / 12%), inset 0 1px 2px rgb(15 23 42 / 4%);
+}
+
 @media (max-width: 420px) {
   #tenddoo-footer-menu button {
     font-size: 12px;
   }
+
+  #tenddoo-footer-menu input.footer-input {
+    width: 96px;
+  }
+
+  #tenddoo-footer-menu input.footer-input.activities-input {
+    width: 68px;
+  }
+}
+
+.flex {
+  display: flex;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.gap-2 {
+  gap: 0.5rem
+}
+
+.w-6 {
+  width: 2.5rem
 }
