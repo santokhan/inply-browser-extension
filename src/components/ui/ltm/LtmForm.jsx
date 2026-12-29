@@ -91,6 +91,8 @@ export default function LtmForm() {
   const [reload, setReload] = useState(0);
   const highlightQueue = useRef(Promise.resolve());
   const highlightedTab = useRef(null);
+  const autosaveTimers = useRef(new Map());
+  const [requestedFormKey, setRequestedFormKey] = useState(null);
 
   function highlightField(formKey, form, section, field, focused) {
     highlightQueue.current = highlightQueue.current.then(async () => {
@@ -111,6 +113,45 @@ export default function LtmForm() {
 
   useEffect(() => () => {
     highlightField(null, null, null, null, false);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const acceptRequest = (request) => {
+      if (active && DEFAULT_FORM_ORDER.includes(request?.formKey)) {
+        setRequestedFormKey(request.formKey);
+      }
+    };
+    chrome.storage.local.get("pendingLtmFormEditor").then(({ pendingLtmFormEditor }) => {
+      acceptRequest(pendingLtmFormEditor);
+    }).catch((err) => setError(err.message || "Could not read the requested LTM form."));
+    const handleStorageChange = (changes, areaName) => {
+      if (areaName === "local" && changes.pendingLtmFormEditor?.newValue) {
+        acceptRequest(changes.pendingLtmFormEditor.newValue);
+      }
+    };
+    chrome.storage.onChanged.addListener(handleStorageChange);
+    return () => {
+      active = false;
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!requestedFormKey || loading) return;
+    const details = document.querySelector(`[data-ltm-form-key="${requestedFormKey}"]`);
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({ block: "start" });
+    chrome.storage.local.remove("pendingLtmFormEditor").catch((err) => {
+      setError(err.message || "Could not clear the LTM form request.");
+    });
+    setRequestedFormKey(null);
+  }, [requestedFormKey, loading]);
+
+  useEffect(() => () => {
+    autosaveTimers.current.forEach((timer) => window.clearTimeout(timer));
+    autosaveTimers.current.clear();
   }, []);
 
   useEffect(() => {
@@ -153,6 +194,38 @@ export default function LtmForm() {
     return () => { active = false; unsubscribe(); };
   }, [reload]);
 
+  function scheduleAutosave(key, section, field, value) {
+    if (!tenantUid || tenantAuth.currentUser?.uid !== tenantUid) {
+      setError("Sign in again to save LTM form changes.");
+      return;
+    }
+    const timerKey = key === "tenderer_information" && section === "tenderer_details"
+      ? `${key}.${customerKey}.${field}`
+      : `${key}.${section}.${field}`;
+    window.clearTimeout(autosaveTimers.current.get(timerKey));
+    setMessage("Saving changes to Firestore...");
+    const timer = window.setTimeout(async () => {
+      const patch = key === "tenderer_information" && section === "tenderer_details"
+        ? { customerDetails: { [customerKey]: { [field]: value } } }
+        : { forms: { [key]: { values: { [section]: { [field]: value } } } } };
+      try {
+        if (tenantAuth.currentUser?.uid !== tenantUid) throw new Error("Sign in again to save LTM form changes.");
+        await setDoc(doc(db, "ltmTenderForms", tenantUid), {
+          ...patch,
+          updatedAt: serverTimestamp(),
+        }, { merge: true });
+        setError("");
+        setMessage(`${forms[key].name} changes saved to Firestore.`);
+      } catch (err) {
+        setError(storageError(err, "Could not save LTM form changes."));
+        setMessage("");
+      } finally {
+        autosaveTimers.current.delete(timerKey);
+      }
+    }, 450);
+    autosaveTimers.current.set(timerKey, timer);
+  }
+
   function updateValue(key, section, field, value) {
     if (key === "tenderer_information" && section === "tenderer_details" && !customerKey) return;
     setMessage("");
@@ -174,17 +247,7 @@ export default function LtmForm() {
         },
       }));
     }
-    // Keep edits ordered with focus/blur messages so typing updates the same tab.
-    highlightQueue.current = highlightQueue.current.then(async () => {
-      const tabId = highlightedTab.current ?? (await getActiveTabSafe())?.id;
-      if (tabId == null) throw new Error("Open the matching LTM webpage to apply this value.");
-      const result = await sendLtmMessage(tabId, {
-        action: "setLtmFieldValue", formKey: key, form: forms[key], section, field, value,
-      });
-      if (!result?.ok) throw new Error(result?.message || "Could not apply the value to the webpage.");
-    }).catch((err) => {
-      setError(err.message || "Reload the webpage and try editing again.");
-    });
+    scheduleAutosave(key, section, field, value);
   }
 
   async function saveForm(event, key) {
@@ -224,7 +287,7 @@ export default function LtmForm() {
         const saveLabel = saving === key ? "Saving..." : "Save values";
         return (
           <div key={key} className="flex items-start gap-2 bg-white rounded-xl p-3 shadow-sm">
-            <details className="min-w-0 flex-1">
+            <details data-ltm-form-key={key} className="min-w-0 flex-1">
               <summary className="cursor-pointer text-sm font-medium text-gray-800">
                 {form.name}
                 <div className="flex gap-1 mt-1">

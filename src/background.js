@@ -2,6 +2,7 @@ import { CUSTOMER_LOGIN_ACTION, CUSTOMER_LOGOUT_ACTION, collectSignedInCustomerP
 import { COLLECT_CUSTOMER_PROFILE_ACTION } from "./utils/customerProfile";
 import { AUTOMATE_TENDER_ACTION } from "./utils/tenderBasket.js";
 import { automateTender } from "./background/tenderBasket.js";
+import "./background/openLtmFormEditor.js";
 
 let customerActionPending = false;
 

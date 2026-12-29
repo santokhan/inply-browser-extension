@@ -34,7 +34,15 @@
                 "src/content/parser.js",
                 "src/content/modalCloserEntry.js",
                 "src/content/customerProfileEntry.js",
-                "src/content/footerMenu.js"
+                "src/content/footerMenu.js",
+                "src/content/reEncrypt.js",
+                "src/content/pw2b1.js",
+                "src/content/pw2b2.js",
+                "src/content/pw2b3.js",
+                "src/content/activities.js",
+                "src/content/boq.js",
+                "src/content/less.js",
+                "src/content/stopAutomation.js"
             ],
             "run_at": "document_idle"
         }

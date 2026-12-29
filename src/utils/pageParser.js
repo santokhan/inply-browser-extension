@@ -251,9 +251,16 @@ export function installPageParser() {
 
   function getLtmTargets(formKey) {
     const fields = getCurrentParsedFields();
-    return formKey === "priced_bill_of_quantities"
-      ? fields.filter((field) => field instanceof HTMLSelectElement)
-      : fields;
+    if (formKey !== "priced_bill_of_quantities") return fields;
+    const normalize = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+    return fields.filter((field) =>
+      field instanceof HTMLSelectElement &&
+      [...field.options].some((option) =>
+        !option.disabled &&
+        !option.parentElement?.disabled &&
+        [option.value, option.label, option.textContent].some((value) => normalize(value) === "yes"),
+      ),
+    );
   }
 
   let highlightedLtmFields = [];

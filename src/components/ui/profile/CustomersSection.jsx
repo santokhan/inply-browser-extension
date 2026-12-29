@@ -5,6 +5,7 @@ import {
   Megaphone,
   ShoppingBasket,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import useCustomerSession from "../../../hooks/useCustomerSession";
 import CustomerSessionStatus from "../../shared/CustomerSessionStatus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../shared/Tab";
@@ -38,9 +39,31 @@ function LtmEncryptActions() {
 }
 
 function LoggedInCustomer({ customer }) {
+  const [selectedTab, setSelectedTab] = useState("basket");
+
+  useEffect(() => {
+    let active = true;
+    const selectLtmTab = (request) => {
+      if (request?.formKey && active) setSelectedTab("ltm");
+    };
+    chrome.storage.local.get("pendingLtmFormEditor").then(({ pendingLtmFormEditor }) => {
+      selectLtmTab(pendingLtmFormEditor);
+    }).catch((error) => console.error("Could not read the requested LTM form:", error));
+    const handleStorageChange = (changes, areaName) => {
+      if (areaName === "local" && changes.pendingLtmFormEditor?.newValue) {
+        selectLtmTab(changes.pendingLtmFormEditor.newValue);
+      }
+    };
+    chrome.storage.onChanged.addListener(handleStorageChange);
+    return () => {
+      active = false;
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, []);
+
   if (CUSTOMER_DETAIL_FIELDS.every((field) => customer?.[field]?.trim())) {
     return (
-      <Tabs key={customer.id || customer.email} defaultValue="basket">
+      <Tabs key={customer.id || customer.email} value={selectedTab} onValueChange={setSelectedTab}>
         <div className="flex items-center gap-3 px-3">
           <TabsList className="min-w-0 flex-1">
             <TabsTrigger

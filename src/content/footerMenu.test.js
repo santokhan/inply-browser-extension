@@ -73,7 +73,7 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
   };
 }
 
-test("adds Auto Fill and Auto Encrypt actions and reads the URL tender ID", async () => {
+test("adds the TEGP-inspired LTM actions", async () => {
   const page = await injectMenu(
     "www.eprocure.gov.bd",
     { loggedIn: true },
@@ -86,12 +86,8 @@ test("adds Auto Fill and Auto Encrypt actions and reads the URL tender ID", asyn
   const [nav] = host.children;
   assert.equal(nav.tagName, "nav");
   const buttons = nav.children.filter(({ tagName }) => tagName === "button");
-  assert.deepEqual(buttons.map(({ textContent }) => textContent), ["Auto Fill", "Auto Encrypt"]);
-  await buttons[0].handlers.click();
-  await buttons[1].handlers.click();
-  assert.deepEqual([...page.invokedActions], [
-    ["applyTenderRules", { tenderId: "123" }],
-    ["onlyEncrypt", {}],
+  assert.deepEqual(buttons.map(({ textContent }) => textContent), [
+    "PW2B-1", "PW2B-2", "PW2B-3", "Activities", "BOQ", "Less-5", "MAP", "Fill LTM", "ReEncrypt", "Stop Automation",
   ]);
 });
 

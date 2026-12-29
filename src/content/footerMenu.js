@@ -1,210 +1,224 @@
-// Fill LTM button
-function createFillLTMButton() {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.innerText = "Fill LTM";
-
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const url = "/BidFormLTM.jsp?tenderId=1396637&formId=1888612";
-
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        credentials: "include",
-        headers: {
-          Accept: "text/html",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP Error: ${response.status}`);
-      }
-
-      const html = await response.text();
-
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, "text/html");
-
-      const forms = [...doc.forms].map((form, index) => ({
-        formNumber: index + 1,
-        action: form.action,
-        method: form.method,
-        fields: [...form.elements].map((el) => ({
-          name: el.name,
-          id: el.id,
-          type: el.type,
-          value: el.type === "password" ? "[REDACTED]" : el.value,
-        })),
-      }));
-
-      console.log("========== FORM DETAILS ==========");
-      console.log(forms);
-
-      return forms;
-    } catch (error) {
-      console.error("Failed to fetch form:", error);
-      return null;
-    }
-  });
-
-  return button;
-}
-
-// Activities button
-function createActivitiesButton() {
-  const container = document.createElement("div");
-  container.className = "flex items-center gap-2";
-
-  // Tender ID input
-  const tenderInput = document.createElement("input");
-  tenderInput.type = "number";
-  tenderInput.className = "footer-input activities-input";
-  tenderInput.placeholder = "Enter Tender ID";
-  tenderInput.value = "5";
-
-  // Form ID input
-  const formInput = document.createElement("input");
-  formInput.type = "number";
-  formInput.className = "footer-input activities-input";
-  formInput.placeholder = "Enter Form ID";
-  formInput.value = "20";
-
-  // Activities button
-  const button = document.createElement("button");
-  button.type = "button";
-  button.innerText = "Activities";
-
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const tenderId = tenderInput.value;
-    const formId = formInput.value;
-
-    if (!tenderId || !formId) {
-      alert("Please enter both Tender ID and Form ID.");
-      return;
-    }
-
-    const url = `/BidFormLTM.jsp?tenderId=${encodeURIComponent(tenderId)}&formId=${encodeURIComponent(formId)}`;
-
-    try {
-      const response = await fetch(url, {
-        method: "GET",
-        credentials: "include",
-        headers: {
-          Accept: "text/html",
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP Error: ${response.status}`);
-      }
-
-      const html = await response.text();
-
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, "text/html");
-
-      const forms = [...doc.forms].map((form, index) => ({
-        formNumber: index + 1,
-        action: form.action,
-        method: form.method,
-        fields: [...form.elements].map((el) => ({
-          name: el.name,
-          id: el.id,
-          type: el.type,
-          value: el.type === "password" ? "[REDACTED]" : el.value,
-        })),
-      }));
-
-      console.log("========== FORM DETAILS ==========");
-      console.log(forms);
-
-      return forms;
-    } catch (error) {
-      console.error("Failed to fetch form:", error);
-      return null;
-    }
-  });
-
-  container.appendChild(tenderInput);
-  container.appendChild(formInput);
-  container.appendChild(button);
-
-  return container;
-}
-
-// Tenderer Information (PW2B-2) button
-function createPW2B2Button() {
-  const container = document.createElement("div");
-  container.className = "flex items-center gap-2";
-
-  const amountInput = document.createElement("input");
-  amountInput.type = "text";
-  amountInput.inputMode = "numeric";
-  amountInput.className = "footer-input";
-  amountInput.placeholder = "3000000";
-  amountInput.setAttribute("aria-label", "PW2B-2 amount");
-  amountInput.addEventListener("input", () => {
-    amountInput.value = amountInput.value.replace(/\D/g, "");
-  });
-
-  const button = document.createElement("button");
-  button.type = "button";
-  button.innerText = "PW2B-2";
-
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const amount = Number.parseInt(amountInput.value, 10);
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      alert("Please enter a valid positive whole-number amount.");
-      return;
-    }
-
-    const form = {
-      name: "Tenderer Information Form (Form e-PW2B-2)",
-      encrypted: false,
-      expectedFieldCount: 13,
-      values: {
-        personnel: {
-          sl_no: "1",
-          name: "Copy Enclosed",
-          position: "Copy Enclosed",
-          years_of_general_experience: "Copy Enclosed",
-          years_of_specific_experience: "Copy Enclosed",
-        },
-        equipment: {
-          type_of_equipment: "Copy Enclosed",
-          condition: "Copy Enclosed",
-          owned_leased_or_to_be_purchased: "Copy Enclosed",
-        },
-        financial_resources: {
-          no: "1",
-          source_of_financing: "Copy Enclosed",
-          amount_available: String(amount),
-        },
-        tenderer_details: {
-          tenderers_legal_title: "",
-          tenderers_registered_address: "",
-        },
+const LTM_FORMS = {
+  tenderer_information: {
+    name: "Tenderer Information Form (Form e-PW2B-2)",
+    encrypted: false,
+    expectedFieldCount: 13,
+    values: {
+      personnel: {
+        sl_no: "1",
+        name: "Copy Enclosed",
+        position: "Copy Enclosed",
+        years_of_general_experience: "Copy Enclosed",
+        years_of_specific_experience: "Copy Enclosed",
       },
-    };
+      equipment: {
+        type_of_equipment: "Copy Enclosed",
+        condition: "Copy Enclosed",
+        owned_leased_or_to_be_purchased: "Copy Enclosed",
+      },
+      financial_resources: {
+        no: "1",
+        source_of_financing: "Copy Enclosed",
+        amount_available: "3000000",
+      },
+      tenderer_details: {
+        tenderers_legal_title: "",
+        tenderers_registered_address: "",
+      },
+    },
+  },
+  activities_form: {
+    name: "Activities Form",
+    encrypted: false,
+    expectedFieldCount: 2,
+    values: {
+      activity: {
+        duration_of_activity_start_days: "5",
+        activity_duration_days: "50",
+      },
+    },
+  },
+  personnel_information: {
+    name: "Personnel Information Form (Form e-PW2B-3)",
+    encrypted: false,
+    expectedFieldCount: 23,
+    values: {
+      professional_experience: {
+        serial_no: "1",
+        from: "Copy Enclosed",
+        to: "Copy Enclosed",
+        company_project_position_experience: "Copy Enclosed",
+        project: "Copy Enclosed",
+        position: "Copy Enclosed",
+        relevant_technical_and_management_experience: "Copy Enclosed",
+      },
+      present_employment: {
+        procuring_entity_name: "Copy Enclosed",
+        procuring_entity_address: "Copy Enclosed",
+        present_job_title: "Copy Enclosed",
+        years_with_present_entity: "Copy Enclosed",
+        telephone_number: "Copy Enclosed",
+        fax_number: "Copy Enclosed",
+        email_address: "Copy Enclosed",
+        contact_person: "Copy Enclosed",
+      },
+      candidate_details: {
+        proposed_position: "Copy Enclosed",
+        proposed_position_type: "Prime Candidate",
+        name: "Copy Enclosed",
+        date_of_birth: "Copy Enclosed",
+        years_overall_experience: "Copy Enclosed",
+        national_id_number: "Copy Enclosed",
+        years_of_employment_with_tenderer: "Copy Enclosed",
+        professional_qualifications: "Copy Enclosed",
+      },
+    },
+  },
+  priced_bill_of_quantities: {
+    name: "Priced Bill of Quantities (BOQ)",
+    encrypted: false,
+    expectedFieldCount: null,
+    values: { select_fields: { all: "Yes" } },
+  },
+  tenderers_quoted_price: {
+    name: "Tenderer's Quoted Price",
+    encrypted: false,
+    expectedFieldCount: 1,
+    values: { quoted_price: { percentage: "-5" } },
+  },
+};
 
-    try {
-      await window.InplyContentRouter?.invoke("fillLtmForm", {
-        formKey: "tenderer_information",
-        form,
-      });
-    } catch (error) {
-      console.error("Failed to fill PW2B-2:", error);
+function createFillLTMButton() {
+  return createActionButton("Fill LTM", async () => {
+    const path = window.location.pathname;
+    if (isTenderPreparationPage(path)) {
+      const fill = await waitForNextLtmFillLink();
+      if (!fill)
+        throw new Error("No LTM Fill link was found on Tender Preparation.");
+      window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
+      fill.target = "_self";
+      fill.click();
+      return { ok: true, message: "Opened the first LTM form." };
     }
+    const form = detectCurrentLtmForm();
+    if (!form) throw new Error("Open Tender Preparation or an LTM form first.");
+    if (form.formKey === "e_tender_submission_letter") {
+      window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
+      const button = [
+        ...document.querySelectorAll("#tenddoo-footer-menu button"),
+      ].find((item) =>
+        /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
+      );
+      if (!button) throw new Error("PW2B-1 control was not found.");
+      button.click();
+      return { ok: true, message: "Started PW2B-1." };
+    }
+    return fillSignEncryptSave(form);
   });
+}
 
-  container.append(amountInput, button);
-  return container;
+function findNextLtmFillLink() {
+  return [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')].find(
+    (link) =>
+      /^\s*fill\s*$/i.test(link.textContent || "") &&
+      !/action=/i.test(link.getAttribute("href") || ""),
+  );
+}
+
+function isTenderPreparationPage(path = window.location.pathname) {
+  return /\/tenderer\/LotTendPrep\.jsp(?:;[^/?#]*)?$/i.test(path);
+}
+
+function waitForNextLtmFillLink(timeout = 10000) {
+  const existing = findNextLtmFillLink();
+  if (existing) return Promise.resolve(existing);
+  return new Promise((resolve) => {
+    const deadline = Date.now() + timeout;
+    const check = () => {
+      const fill = findNextLtmFillLink();
+      if (fill || Date.now() >= deadline) {
+        resolve(fill || null);
+        return;
+      }
+      window.setTimeout(check, 200);
+    };
+    check();
+  });
+}
+
+function detectCurrentLtmForm() {
+  const text = String(document.body?.innerText || "")
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+  const markers = [
+    ["e_tender_submission_letter", "e-pw2b-1"],
+    ["tenderer_information", "e-pw2b-2"],
+    ["personnel_information", "e-pw2b-3"],
+    ["activities_form", "activities form"],
+    ["tenderers_quoted_price", "tenderer's quoted price"],
+  ];
+  const match = markers.find(([, marker]) => text.includes(marker));
+  if (!match) {
+    if (
+      /priced bill of quantities|foundation part|ground floor|roof chilacotha|tubewell/i.test(
+        text,
+      )
+    ) {
+      return {
+        formKey: "priced_bill_of_quantities",
+        form: LTM_FORMS.priced_bill_of_quantities,
+      };
+    }
+    return null;
+  }
+  return { formKey: match[0], form: LTM_FORMS[match[0]] };
+}
+
+function createPW2B2Button() {
+  return createPassiveFooterButton("PW2B-2");
+}
+
+function createMapButton() {
+  return createActionButton("MAP", async () => {
+    const control = findNativeMapControl();
+    if (!control)
+      throw new Error("No native MAP control was found on this e-GP page.");
+    control.scrollIntoView?.({
+      behavior: "auto",
+      block: "center",
+      inline: "center",
+    });
+    control.focus?.({ preventScroll: true });
+    control.click();
+    return { ok: true, message: "Started the native e-GP document map." };
+  });
+}
+
+function findNativeMapControl() {
+  const controls = [
+    ...document.querySelectorAll(
+      'input[type="button"], input[type="submit"], button, a, [role="button"]',
+    ),
+  ].filter((element) => !element.closest("#tenddoo-footer-menu"));
+  return (
+    controls.find((element) => {
+      const labels = [
+        element.value,
+        element.textContent,
+        element.title,
+        element.getAttribute("aria-label"),
+        element.getAttribute("onclick"),
+        element.getAttribute("href"),
+      ]
+        .filter(Boolean)
+        .map((value) => String(value).replace(/\s+/g, " ").trim());
+      return labels.some(
+        (label) =>
+          /^(?:map|run\s+map(?:-?[12])?|map\s*-?[12])$/i.test(label) ||
+          /TendererFormDocMap(?:LTM)?/i.test(label),
+      );
+    }) || null
+  );
 }
 
 function createFooterDivider() {
@@ -216,106 +230,220 @@ function createFooterDivider() {
 }
 
 function createPW2B1Button() {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.innerText = "PW2B-1";
-
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const form = {
-      name: "e-Tender Submission Letter (Form e-PW2B-1)",
-      encrypted: false,
-      expectedFieldCount: null,
-    };
-
-    try {
-      await window.InplyContentRouter?.invoke("fillLtmForm", {
-        formKey: "e_tender_submission_letter",
-        form,
-      });
-    } catch (error) {
-      console.error("Failed to fill PW2B-1:", error);
-    }
-  });
-
-  return button;
+  return createPassiveFooterButton("PW2B-1");
 }
 
 function createPW2B3Button() {
+  return createPassiveFooterButton("PW2B-3");
+}
+
+function createPassiveFooterButton(label) {
   const button = document.createElement("button");
   button.type = "button";
-  button.innerText = "PW2B-3";
-
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    const form = {
-      name: "Personnel Information Form (Form e-PW2B-3)",
-      encrypted: false,
-      expectedFieldCount: 23,
-      values: {
-        professional_experience: {
-          serial_no: "1",
-          from: "Copy Enclosed",
-          to: "Copy Enclosed",
-          company_project_position_experience: "Copy Enclosed",
-          project: "Copy Enclosed",
-          position: "Copy Enclosed",
-          relevant_technical_and_management_experience: "Copy Enclosed",
-        },
-        present_employment: {
-          procuring_entity_name: "Copy Enclosed",
-          procuring_entity_address: "Copy Enclosed",
-          present_job_title: "Copy Enclosed",
-          years_with_present_entity: "Copy Enclosed",
-          telephone_number: "Copy Enclosed",
-          fax_number: "Copy Enclosed",
-          email_address: "Copy Enclosed",
-          contact_person: "Copy Enclosed",
-        },
-        candidate_details: {
-          proposed_position: "Copy Enclosed",
-          proposed_position_type: "Prime Candidate",
-          name: "Copy Enclosed",
-          date_of_birth: "Copy Enclosed",
-          years_overall_experience: "Copy Enclosed",
-          national_id_number: "Copy Enclosed",
-          years_of_employment_with_tenderer: "Copy Enclosed",
-          professional_qualifications: "Copy Enclosed",
-        },
-      },
-    };
-
-    try {
-      await window.InplyContentRouter?.invoke("fillLtmForm", {
-        formKey: "personnel_information",
-        form,
-      });
-    } catch (error) {
-      console.error("Failed to fill PW2B-3:", error);
-    }
-  });
-
+  button.textContent = label;
+  button.innerText = label;
   return button;
 }
 
-function createLtmFormButton(label, formKey, form) {
+function createActionButton(label, action) {
   const button = document.createElement("button");
   button.type = "button";
+  button.textContent = label;
   button.innerText = label;
-
-  button.addEventListener("click", async (e) => {
-    e.preventDefault();
-
+  button.addEventListener("click", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    button.textContent = `${label}...`;
+    button.innerText = `${label}...`;
     try {
-      await window.InplyContentRouter?.invoke("fillLtmForm", { formKey, form });
+      const result = await action();
+      if (result && result.ok === false)
+        throw new Error(result.message || `${label} failed.`);
+      button.title = result?.message || `${label} completed.`;
+      button.textContent = "Done";
+      button.innerText = "Done";
     } catch (error) {
-      console.error(`Failed to fill ${label}:`, error);
+      console.error(`[Footer menu] ${label} failed:`, error);
+      button.title = error?.message || `${label} failed.`;
+      button.textContent = "Failed";
+      button.innerText = "Failed";
+      window.alert(error?.message || `${label} failed.`);
+    } finally {
+      window.setTimeout(() => {
+        button.disabled = false;
+        button.textContent = label;
+        button.innerText = label;
+      }, 1200);
     }
   });
-
   return button;
+}
+
+function findPreparationFormLink(formKey) {
+  const links = [
+    ...document.querySelectorAll('a[href*="BidFormLTM.jsp"]'),
+  ].filter((link) => !/action=/i.test(link.getAttribute("href") || ""));
+  const patterns = {
+    priced_bill_of_quantities: /boq|priced\s+bill|bill\s+of\s+quantit/i,
+    tenderers_quoted_price: /quoted\s+price|less\s*-?\s*5/i,
+  };
+  return (
+    links.find((link) =>
+      patterns[formKey]?.test(link.closest("tr")?.textContent || ""),
+    ) ||
+    links[0] ||
+    null
+  );
+}
+
+async function fillSignEncryptSave({ formKey, form, pendingKey }) {
+  const filled =
+    formKey === "activities_form"
+      ? fillActivitiesForm(form)
+      : await window.InplyContentRouter?.invoke("fillLtmForm", {
+          formKey,
+          form,
+        });
+  if (!filled?.ok)
+    throw new Error(filled?.message || `Could not fill ${form.name}.`);
+
+  const signed = await window.InplyContentRouter?.invoke("signAndVerify");
+  if (!signed?.ok || !signed.verified) {
+    throw new Error(signed?.message || `Could not sign ${form.name}.`);
+  }
+
+  const encrypted = await window.InplyContentRouter?.invoke("onlyEncrypt");
+  if (!encrypted?.ok)
+    throw new Error(encrypted?.message || `Could not encrypt ${form.name}.`);
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+
+  if (pendingKey) window.sessionStorage?.removeItem(pendingKey);
+  const saved = await window.InplyContentRouter?.invoke("save");
+  if (!saved?.ok)
+    throw new Error(saved?.message || `Could not save ${form.name}.`);
+  return {
+    ok: true,
+    message: `${form.name} filled, signed, encrypted, and saved.`,
+  };
+}
+
+function fillActivitiesForm(form) {
+  const selectors = [
+    "td:nth-of-type(6) > input:nth-of-type(3)",
+    "td:nth-of-type(7) > input:nth-of-type(3)",
+  ];
+  const fields = selectors.map((selector) => document.querySelector(selector));
+  const values = Object.values(form.values?.activity || {});
+
+  if (fields.some((field) => !field)) {
+    return {
+      ok: false,
+      message:
+        "The two native Activities controls were not found. Open the Activities form and try again.",
+    };
+  }
+
+  fields.forEach((field, index) => {
+    const value = String(values[index] ?? "");
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set;
+    if (setter) setter.call(field, value);
+    else field.value = value;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    field.dispatchEvent(new Event("blur", { bubbles: false }));
+  });
+  return { ok: true, count: fields.length };
+}
+
+function resumeFillLtm() {
+  if (window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1") return;
+  if (isTenderPreparationPage()) {
+    void waitForNextLtmFillLink().then((fill) => {
+      if (!fill) {
+        window.sessionStorage?.removeItem("tenddoo-fill-ltm");
+        return;
+      }
+      fill.target = "_self";
+      fill.click();
+    });
+    return;
+  }
+  const form = detectCurrentLtmForm();
+  if (!form) return;
+  if (form.formKey === "e_tender_submission_letter") {
+    const button = [
+      ...document.querySelectorAll("#tenddoo-footer-menu button"),
+    ].find((item) =>
+      /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
+    );
+    if (!button) return;
+    button.click();
+    return;
+  }
+  void fillSignEncryptSave(form).catch((error) => {
+    window.sessionStorage?.removeItem("tenddoo-fill-ltm");
+    console.error("[Footer menu] Fill LTM failed:", error);
+    window.alert(error?.message || "Fill LTM failed.");
+  });
+}
+
+function resumeActivities() {
+  if (window.sessionStorage?.getItem("tenddoo-activities") !== "1") return;
+  if (isTenderPreparationPage()) return;
+  const form = detectCurrentLtmForm();
+  if (form?.formKey !== "activities_form") return;
+  void fillSignEncryptSave({ ...form, pendingKey: "tenddoo-activities" }).catch(
+    (error) => {
+      window.sessionStorage?.removeItem("tenddoo-activities");
+      console.error("[Footer menu] Activities failed:", error);
+      window.alert(error?.message || "Activities failed.");
+    },
+  );
+}
+
+function resumeAutomatedForm(formKey, pendingKey) {
+  if (window.sessionStorage?.getItem(pendingKey) !== "1") return;
+  if (isTenderPreparationPage()) return;
+  const form = detectCurrentLtmForm();
+  if (form?.formKey !== formKey) return;
+  void fillSignEncryptSave({ ...form, pendingKey }).catch((error) => {
+    window.sessionStorage?.removeItem(pendingKey);
+    console.error(`[Footer menu] ${formKey} failed:`, error);
+    window.alert(error?.message || `${formKey} failed.`);
+  });
+}
+
+function runFooterAction(button, label, action) {
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = `${label}...`;
+  button.innerText = `${label}...`;
+  Promise.resolve()
+    .then(action)
+    .then((result) => {
+      if (result && result.ok === false)
+        throw new Error(result.message || `${label} failed.`);
+      button.title = result?.message || `${label} completed.`;
+      button.textContent = "Done";
+      button.innerText = "Done";
+    })
+    .catch((error) => {
+      console.error(`[Footer menu] ${label} failed:`, error);
+      button.title = error?.message || `${label} failed.`;
+      button.textContent = "Failed";
+      button.innerText = "Failed";
+      window.alert(error?.message || `${label} failed.`);
+    })
+    .finally(() => {
+      window.setTimeout(() => {
+        button.disabled = false;
+        button.textContent = label;
+        button.innerText = label;
+      }, 1200);
+    });
 }
 
 // Footer menu
@@ -335,33 +463,134 @@ function addFooterMenu() {
     createFooterDivider(),
     createPW2B3Button(),
     createFooterDivider(),
-    createActivitiesButton(),
+    createPassiveFooterButton("Activities"),
     createFooterDivider(),
-    createLtmFormButton("BOQ", "priced_bill_of_quantities", {
-      name: "Priced Bill of Quantities (BOQ)",
-      encrypted: false,
-      expectedFieldCount: null,
-      values: { select_fields: { all: "Yes" } },
-    }),
-    createLtmFormButton("Less-5", "tenderers_quoted_price", {
-      name: "Tenderer's Quoted Price",
-      encrypted: false,
-      expectedFieldCount: 1,
-      values: { quoted_price: { percentage: "-5" } },
-    }),
+    createPassiveFooterButton("BOQ"),
+    createPassiveFooterButton("Less-5"),
+    createFooterDivider(),
+    createMapButton(),
     createFooterDivider(),
     createFillLTMButton(),
+    createPassiveFooterButton("ReEncrypt"),
+    createPassiveFooterButton("Stop Automation"),
   );
 
   menuHost.append(nav);
   document.documentElement.append(menuHost);
 }
 
+window.TenddooFooterActions = {
+  forms: LTM_FORMS,
+  run: runFooterAction,
+  async stopAutomation() {
+    const sessionKeys = [
+      "tenddoo-fill-ltm",
+      "tenddoo-activities",
+      "tenddoo-priced_bill_of_quantities",
+      "tenddoo-tenderers_quoted_price",
+      "inply-pw2b1-pending",
+      "inply-pw2b1-reencrypt-pending",
+    ];
+    sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
+    await chrome.storage.local.remove([
+      "pendingDecryptNavigation",
+      "pendingEncryptAndSave",
+      "pendingSignEncryptSave",
+    ]);
+    return { ok: true, message: "Automation stopped." };
+  },
+  openEditor(formKey) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage(
+        { action: "openLtmFormEditor", formKey },
+        (response) => {
+          if (chrome.runtime.lastError) {
+            reject(
+              new Error(
+                `Could not open the LTM form editor: ${chrome.runtime.lastError.message}`,
+              ),
+            );
+          } else if (!response?.ok) {
+            reject(
+              new Error(
+                response?.message || "Could not open the LTM form editor.",
+              ),
+            );
+          } else {
+            resolve({ ok: true });
+          }
+        },
+      );
+    });
+  },
+  runForm(label, formKey, form) {
+    return async () => {
+      const pendingKey = `tenddoo-${formKey}`;
+      if (isTenderPreparationPage()) {
+        const link = findPreparationFormLink(formKey);
+        if (!link)
+          throw new Error(
+            `${label} Fill link was not found on Tender Preparation.`,
+          );
+        window.sessionStorage?.setItem(pendingKey, "1");
+        link.target = "_self";
+        link.click();
+        return { ok: true, message: `Opened ${form.name}.` };
+      }
+      return fillSignEncryptSave({ formKey, form, pendingKey });
+    };
+  },
+  runActivities() {
+    return async () => {
+      if (isTenderPreparationPage()) {
+        const link =
+          document.querySelector("tr:nth-of-type(4) > td:nth-of-type(2) > a") ||
+          [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')].find(
+            (item) => /activit/i.test(item.closest("tr")?.textContent || ""),
+          );
+        if (!link)
+          throw new Error(
+            "Activities Fill link was not found on Tender Preparation.",
+          );
+        window.sessionStorage?.setItem("tenddoo-activities", "1");
+        link.target = "_self";
+        link.click();
+        return { ok: true, message: "Opened the Activities form." };
+      }
+      return fillSignEncryptSave({
+        formKey: "activities_form",
+        form: LTM_FORMS.activities_form,
+      });
+    };
+  },
+};
+
+function hasLogoutControl() {
+  const candidates = document.querySelectorAll
+    ? [
+        ...document.querySelectorAll(
+          "a, button, input[type='button'], input[type='submit']",
+        ),
+      ]
+    : [document.querySelector('a[href*="Logout"]')].filter(Boolean);
+  return candidates.some((element) => {
+    const href = element.getAttribute?.("href") || "";
+    const label =
+      element.textContent ||
+      element.value ||
+      element.getAttribute?.("aria-label") ||
+      element.title ||
+      "";
+    const identity = [element.id, element.name, element.className]
+      .filter((value) => typeof value === "string")
+      .join(" ");
+    return /logout/i.test(`${href} ${label} ${identity}`);
+  });
+}
+
 if (window.location.hostname === "www.eprocure.gov.bd") {
   const syncFooterMenu = () => {
-    const isLoggedIn = Boolean(
-      document.querySelector('a[href="/Logout.jsp"][title="Logout"]'),
-    );
+    const isLoggedIn = hasLogoutControl();
     const menu = document.getElementById("tenddoo-footer-menu");
 
     if (isLoggedIn && !menu) addFooterMenu();
@@ -369,6 +598,16 @@ if (window.location.hostname === "www.eprocure.gov.bd") {
   };
 
   syncFooterMenu();
+  resumeFillLtm();
+  resumeActivities();
+  resumeAutomatedForm(
+    "priced_bill_of_quantities",
+    "tenddoo-priced_bill_of_quantities",
+  );
+  resumeAutomatedForm(
+    "tenderers_quoted_price",
+    "tenddoo-tenderers_quoted_price",
+  );
   const observer = new MutationObserver(syncFooterMenu);
   observer.observe(document.documentElement, {
     childList: true,

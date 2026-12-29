@@ -598,7 +598,7 @@ window.InplyContentRouter = {
     }
   },
   invoke(action, payload = {}) {
-    if (!["applyTenderRules", "onlyEncrypt"].includes(action)) {
+    if (!["applyTenderRules", "onlyEncrypt", "fillLtmForm", "signAndVerify", "save"].includes(action)) {
       return Promise.resolve({ ok: false, message: `Unsupported menu action "${action}".` });
     }
     const handler = messageHandlers.get(action);
