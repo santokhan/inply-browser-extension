@@ -50,6 +50,12 @@ function LoggedInCustomer({ customer }) {
               <ShoppingBasket size={16} aria-hidden="true" /> Tenders
             </TabsTrigger>
             <TabsTrigger
+              value="ltm"
+              className="inline-flex items-center justify-center gap-1.5"
+            >
+              <FileText size={16} aria-hidden="true" /> LTM Form
+            </TabsTrigger>
+            <TabsTrigger
               value="notice"
               className="inline-flex items-center justify-center gap-1.5"
             >
@@ -60,12 +66,6 @@ function LoggedInCustomer({ customer }) {
               className="inline-flex items-center justify-center gap-1.5"
             >
               <Award size={16} aria-hidden="true" /> Award
-            </TabsTrigger>
-            <TabsTrigger
-              value="ltm"
-              className="inline-flex items-center justify-center gap-1.5"
-            >
-              <FileText size={16} aria-hidden="true" /> LTM Form
             </TabsTrigger>
             {import.meta.env.DEV && (
               <TabsTrigger value="test">Test</TabsTrigger>
