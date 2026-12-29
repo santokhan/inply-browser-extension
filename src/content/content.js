@@ -601,16 +601,28 @@ window.InplyContentRouter = {
     if (!["applyTenderRules", "onlyEncrypt", "fillLtmForm", "signAndVerify", "save"].includes(action)) {
       return Promise.resolve({ ok: false, message: `Unsupported menu action "${action}".` });
     }
-    const handler = messageHandlers.get(action);
-    if (!handler) {
-      return Promise.resolve({
-        ok: false,
-        message: `No content-script handler is registered for action "${action}".`,
-      });
-    }
-    return Promise.resolve()
-      .then(() => handler({ ...payload, action }, {}))
-      .then((result) => result ?? { ok: true });
+    return new Promise((resolve) => {
+      const deadline = Date.now() + 10000;
+      const invokeWhenReady = () => {
+        const handler = messageHandlers.get(action);
+        if (handler) {
+          Promise.resolve()
+            .then(() => handler({ ...payload, action }, {}))
+            .then((result) => resolve(result ?? { ok: true }))
+            .catch((error) => resolve({ ok: false, message: error?.message || "The page action failed." }));
+          return;
+        }
+        if (Date.now() < deadline) {
+          setTimeout(invokeWhenReady, 25);
+          return;
+        }
+        resolve({
+          ok: false,
+          message: `No content-script handler is registered for action "${action}".`,
+        });
+      };
+      invokeWhenReady();
+    });
   },
 };
 
