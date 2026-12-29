@@ -26,10 +26,11 @@ export function GroupProvider({ children }) {
   useEffect(() => { loadGroups(); }, [loadGroups]);
 
   // Add group (no duplicate check)
-  const addGroup = useCallback(async (name) => {
+  const addGroup = useCallback(async (name, tenderId = "") => {
     const newGroup = {
       id: crypto.randomUUID(),
       name,
+      tenderId,
     };
 
     const updated = [...groups, newGroup];
@@ -39,9 +40,9 @@ export function GroupProvider({ children }) {
   }, [groups]);
 
   // Edit group
-  const editGroup = useCallback(async (id, name) => {
+  const editGroup = useCallback(async (id, name, tenderId = "") => {
     const updated = groups.map((g) =>
-      g.id === id ? { ...g, name } : g
+      g.id === id ? { ...g, name, tenderId } : g
     );
 
     await chrome.storage.local.set({ groups: updated });

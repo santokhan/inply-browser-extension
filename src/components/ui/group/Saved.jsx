@@ -3,24 +3,41 @@ import { useRules } from "../../../hooks/useRules";
 import { useGroups } from "../../../hooks/useGroups";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { toast } from "react-toastify";
+import { normalizeTenderId } from "../../../utils/tenderBasket.js";
 
-function EditGroupForm({ initialValue, onCancel, onSave }) {
-    const [value, setValue] = useState(initialValue);
+function EditGroupForm({ initialValue, initialTenderId, onCancel, onSave }) {
+    const [name, setName] = useState(initialValue);
+    const [tenderId, setTenderId] = useState(initialTenderId || "");
 
     return (
         <form
             className="w-full flex items-center gap-2"
             onSubmit={(e) => {
                 e.preventDefault();
-                onSave(value);
+                let normalizedTenderId = "";
+                try {
+                    if (tenderId.trim()) normalizedTenderId = normalizeTenderId(tenderId);
+                } catch (error) {
+                    toast.info(error.message);
+                    return;
+                }
+                onSave({ name: name.trim(), tenderId: normalizedTenderId });
             }}
         >
             <input
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 autoFocus
                 required
-                className="sm"
+                className="sm min-w-0 flex-1"
+            />
+            <input
+                value={tenderId}
+                onChange={(e) => setTenderId(e.target.value)}
+                placeholder="Tender ID"
+                aria-label="Tender ID for Auto Fill"
+                inputMode="numeric"
+                className="sm w-28"
             />
 
             <button className="sm">Save</button>
@@ -64,9 +81,10 @@ export default function SavedGroups() {
                     {editingId === group.id ? (
                         <EditGroupForm
                             initialValue={group.name}
+                            initialTenderId={group.tenderId}
                             onCancel={() => setEditingId(null)}
                             onSave={async (value) => {
-                                await editGroup(group.id, value);
+                                await editGroup(group.id, value.name, value.tenderId);
                                 setEditingId(null);
                             }}
                         />
@@ -75,6 +93,11 @@ export default function SavedGroups() {
                             <span className="flex-1 text-sm font-medium px-1 truncate">
                                 {group.name}
                             </span>
+                            {group.tenderId && (
+                                <span className="text-xs text-gray-500 whitespace-nowrap">
+                                    Tender {group.tenderId}
+                                </span>
+                            )}
 
                             <button
                                 onClick={() => setEditingId(group.id)}

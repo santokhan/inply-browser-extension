@@ -1,24 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useGroups } from "../../../hooks/useGroups";
+import { normalizeTenderId } from "../../../utils/tenderBasket.js";
+import { toast } from "react-toastify";
 
 export default function RuleGroupForm({ onClose = () => { }}) {
     const [name, setName] = useState("");
-    const { loadGroups } = useGroups();
+    const [tenderId, setTenderId] = useState("");
+    const { addGroup } = useGroups();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
 
-        const result = await chrome.storage.local.get("groups");
-        let updatedGroups = result.groups || [];
+        let normalizedTenderId = "";
+        try {
+            if (tenderId.trim()) normalizedTenderId = normalizeTenderId(tenderId);
+        } catch (error) {
+            toast.info(error.message);
+            return;
+        }
 
-        updatedGroups.push({ id: Date.now(), name });
-
-        await chrome.storage.local.set({ groups: updatedGroups });
-        
+        await addGroup(name.trim(), normalizedTenderId);
         setName("");
+        setTenderId("");
         onClose();
-        loadGroups();
     };
 
     return (
@@ -35,6 +40,18 @@ export default function RuleGroupForm({ onClose = () => { }}) {
                 autoFocus
                 required
             />
+
+            <label className="block space-y-1">
+                <span className="text-xs text-gray-600">Tender ID for Auto Fill (optional)</span>
+                <input
+                    name="tenderId"
+                    value={tenderId}
+                    onChange={(e) => setTenderId(e.target.value)}
+                    placeholder="Enter the tender ID"
+                    inputMode="numeric"
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-gray-200"
+                />
+            </label>
 
             <div className="flex items-center gap-2 mt-1">
                 <button className="w-full default">

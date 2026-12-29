@@ -24,13 +24,17 @@
             "matches": [
                 "https://www.eprocure.gov.bd/*"
             ],
+            "css": [
+                "src/content/footerMenu.css"
+            ],
             "js": [
                 "src/content/content.js",
                 "src/content/tenderEntry.js",
                 "src/content/signEncryptSave.js",
                 "src/content/parser.js",
                 "src/content/modalCloserEntry.js",
-                "src/content/customerProfileEntry.js"
+                "src/content/customerProfileEntry.js",
+                "src/content/footerMenu.js"
             ],
             "run_at": "document_idle"
         }

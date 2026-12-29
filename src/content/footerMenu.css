@@ -1,0 +1,63 @@
+#tenddoo-footer-menu {
+  all: initial;
+  color-scheme: light;
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2147483647;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 4px 8px max(4px, env(safe-area-inset-bottom));
+  border-top: 1px solid #dbe3ec;
+  background: #fff;
+  box-shadow: 0 -3px 14px rgb(15 23 42 / 12%);
+  font-family: Arial, sans-serif;
+  scrollbar-width: none;
+}
+
+#tenddoo-footer-menu::-webkit-scrollbar {
+  display: none;
+}
+
+#tenddoo-footer-menu nav {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+  min-width: 100%;
+}
+
+#tenddoo-footer-menu button {
+  all: unset;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #1e3a5f;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#tenddoo-footer-menu button:hover,
+#tenddoo-footer-menu button:focus-visible {
+  background: #edf4fb;
+  color: #075985;
+  outline: 2px solid #075985;
+  outline-offset: -2px;
+}
+
+#tenddoo-footer-menu button:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+@media (max-width: 420px) {
+  #tenddoo-footer-menu button {
+    font-size: 12px;
+  }
+}

@@ -597,6 +597,21 @@ window.InplyContentRouter = {
       messageHandlers.set(action, handler);
     }
   },
+  invoke(action, payload = {}) {
+    if (!["applyTenderRules", "onlyEncrypt"].includes(action)) {
+      return Promise.resolve({ ok: false, message: `Unsupported menu action "${action}".` });
+    }
+    const handler = messageHandlers.get(action);
+    if (!handler) {
+      return Promise.resolve({
+        ok: false,
+        message: `No content-script handler is registered for action "${action}".`,
+      });
+    }
+    return Promise.resolve()
+      .then(() => handler({ ...payload, action }, {}))
+      .then((result) => result ?? { ok: true });
+  },
 };
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -664,6 +679,48 @@ window.InplyContentRouter?.register("applyAllRules", async () => {
   const result = await chrome.storage.local.get("rules");
   applyRules(result.rules || []);
   return { ok: true };
+});
+window.InplyContentRouter?.register("applyTenderRules", async (message) => {
+  const normalizeTenderId = (value) => {
+    const id = String(value ?? "").trim();
+    return /^\d+$/.test(id) ? id.replace(/^0+(?=\d)/, "") : null;
+  };
+  const tenderId = normalizeTenderId(message?.tenderId);
+  if (!tenderId) {
+    return { ok: false, message: "The page URL does not contain a numeric tender ID." };
+  }
+
+  const { groups = [], rules = [] } = await chrome.storage.local.get(["groups", "rules"]);
+  const matchingGroups = groups.filter((group) => normalizeTenderId(group?.tenderId) === tenderId);
+  if (matchingGroups.length === 0) {
+    return { ok: false, message: `No saved group is assigned to tender ${tenderId}.` };
+  }
+  if (matchingGroups.length > 1) {
+    return { ok: false, message: `More than one saved group is assigned to tender ${tenderId}.` };
+  }
+
+  const [group] = matchingGroups;
+  const groupRules = rules.filter(
+    (rule) => String(rule.groupId ?? rule.group?.id) === String(group.id),
+  );
+  if (groupRules.length === 0) {
+    return { ok: false, message: `The saved group "${group.name}" has no rules.` };
+  }
+
+  const results = groupRules.map(applyRule);
+  const appliedCount = results.filter((result) => result.ok).length;
+  if (appliedCount === 0) {
+    return { ok: false, message: `No rules in "${group.name}" matched fields on this page.` };
+  }
+
+  const unmatchedCount = results.length - appliedCount;
+  return {
+    ok: true,
+    count: appliedCount,
+    message: unmatchedCount
+      ? `Applied ${appliedCount} rule(s); ${unmatchedCount} did not match a field.`
+      : `Applied ${appliedCount} rule(s) from "${group.name}".`,
+  };
 });
 window.InplyContentRouter?.register("fakeFill", () => fakeFillPage());
 window.InplyContentRouter?.register("startInspect", (message) => startInspect(message.rule));
