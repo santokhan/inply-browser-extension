@@ -1,0 +1,1866 @@
+<form
+  id="frmBidSubmit"
+  name="frmBidSubmit"
+  method="post"
+  action="GetBidDataLTM.jsp"
+>
+  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+    <tbody>
+      <tr valign="top">
+        <td class="contentArea_1">
+          <div class="t_space">
+            <div class="pageHead_1" id="divFormName">
+              Personnel Information (Form e-PW2B-3)
+              <span style="float: right; text-align: right">
+                <a
+                  class="action-button-goback"
+                  href="LotTendPrep.jsp?tab=4&amp;tenderId=1396638"
+                  title="Bid Dashboard"
+                  >Go Back To Dashboard</a
+                >
+              </span>
+            </div>
+
+            <!--<div align="right"><strong>In Text box - 1000 Characters are allowed.</strong></div>
+                                <div align="right"><strong>In Text area - 5000 Characters are allowed.</strong></div>-->
+            <input id="fType" value="na" type="hidden" />
+            <table
+              border="0"
+              cellspacing="10"
+              cellpadding="0"
+              class="formStyle_1"
+              width="100%"
+            >
+              <tbody>
+                <tr>
+                  <td>
+                    <input
+                      type="hidden"
+                      name="hdnTenderId"
+                      id="hdnTenderId"
+                      value="1396638"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnFormId"
+                      id="hdnFormId"
+                      value="1888887"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnLotId"
+                      id="hdnLotId"
+                      value="0"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnPriceBid"
+                      id="hdnPriceBid"
+                      value="no"
+                    />
+                    <!-- Dohatec Start -->
+                    <input
+                      type="hidden"
+                      id="hdnEncrypt"
+                      name="hdnEncrypt"
+                      value="null"
+                    />
+                    <!-- Dohatec End -->
+
+                    <script>
+                      chkBidTableId.push(2982616);
+                      arrBidCount.push(1);
+                      // Setting TableId in Array
+                      arr[0] = 2982616;
+                      // Setting TableIdwise No of Rows in Array
+                      arrRow[0] = 1;
+                      //alert('tablecnt : 0')
+                      //alert('1');
+                      arrRowsKey[2982616] = 1;
+                      // Setting TableIdwise No of Cols in Array
+                      arrCol[0] = 7;
+                      arrColsKey[2982616] = 7;
+                      // Setting TableIdwise No of Tables in Added
+                      arrTableAdded[0] = 1;
+                      arrTableAddedKey[2982616] = 1;
+                      arrColTotalIds[0] = new Array(7);
+                      arrColTotalWordsIds[0] = new Array(7);
+                      arrColOriValIds[0] = new Array(7);
+                      for (var i = 0; i < arrColTotalIds[0].length; i++) {
+                        arrColTotalIds[0][i] = 0;
+                        arrColTotalWordsIds[0][i] = 0;
+                        arrColOriValIds[0][i] = 0;
+                      }
+                    </script>
+                    <div
+                      id="divMsg"
+                      class="responseMsg successMsg"
+                      style="display: none"
+                    >
+                      &nbsp;
+                    </div>
+                    <table
+                      width="100%"
+                      cellspacing="10"
+                      class="tableList_1 t_space"
+                    >
+                      <tbody>
+                        <tr>
+                          <td width="50%" class="ff" colspan="2">
+                            Professional Experience
+                          </td>
+                          <td class="t-align-right">
+                            <script>
+                              isMultiTable = true;
+                            </script>
+                            <label
+                              class="bidFormBtn_1"
+                              style="float: right"
+                              id="lblDelTable2982616"
+                            >
+                              <input
+                                type="button"
+                                name="btnDel2982616"
+                                id="bttnDel2982616"
+                                value="Delete Record"
+                                onclick="DelTable(this.form, 2982616, this)"
+                              />
+                            </label>
+                            <label
+                              class="bidFormBtn_1"
+                              style="float: right"
+                              id="lblAddTable2982616"
+                            >
+                              <input
+                                type="button"
+                                name="btn2982616"
+                                id="bttn2982616"
+                                value="Add Record"
+                                onclick="AddBidTable(this.form, 2982616, this)"
+                              />
+                            </label>
+                            <input
+                              type="hidden"
+                              name="delTableIds2982616"
+                              id="delTableIds2982616"
+                              value=""
+                            />
+                          </td>
+                        </tr>
+
+                        <tr>
+                          <td width="100%" class="ff" colspan="3">
+                            <p>
+                              Summarise professional experience over the last
+                              twenty years, in reverse chronological order.
+                              Indicate particular technical and managerial
+                              experience relevant to the project.
+                            </p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div style="overflow: auto; min-width: 964px">
+                      <div></div>
+                      <table
+                        width="100%"
+                        cellspacing="0"
+                        class="tableList_1"
+                        id="FormMatrix"
+                      >
+                        <tbody id="MainTable2982616">
+                          <input
+                            type="hidden"
+                            name="tableCount2982616"
+                            value="1"
+                            id="tableCount2982616"
+                          />
+                          <input
+                            type="hidden"
+                            name="originalTableCount2982616"
+                            value="1"
+                            id="originalTableCount2982616"
+                          />
+                          <script>
+                            var lbl_ids = new Array();
+                            var lbl_countid = 0;
+                          </script>
+
+                          <script>
+                            var rowcount = parseInt("1") * parseInt("1");
+                            arrCompType[0] = new Array(rowcount);
+                            arrCellData[0] = new Array(rowcount);
+                            arrDataTypesforCell[0] = new Array(rowcount);
+
+                            for (i = 1; i <= rowcount; i++) {
+                              arrCompType[0][i] = new Array(7);
+                              arrCellData[0][i] = new Array(7);
+                              arrDataTypesforCell[0][i] = new Array(7);
+                            }
+
+                            if (rowcount == 1) {
+                              i = 7;
+                            }
+                            arrColFillBy[0] = new Array(7);
+                          </script>
+
+                          <script>
+                            var totalWordArr = new Array();
+                            var q = 0;
+                          </script>
+
+                          <script>
+                            arrTableFormula[0] = new Array(0); // Stores Formula
+                            arrFormulaFor[0] = new Array(0); // Stores where to Apply Formula
+                            arrIds[0] = new Array(0);
+                          </script>
+
+                          <script language="JavaScript">
+                            arrColIds[0] = new Array();
+                            arrStaticColIds[0] = new Array();
+                            arrForLabelDisp[0] = new Array();
+                          </script>
+
+                          <tr id="ColumnRow">
+                            <th>Select</th>
+
+                            <th id="addTD1">
+                              Sr. No.
+
+                              <script>
+                                arrColFillBy[0][1] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD2">
+                              From
+
+                              <script>
+                                arrColFillBy[0][2] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD3">
+                              To
+
+                              <script>
+                                arrColFillBy[0][3] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD4">
+                              Company / Project / Position / Relevant technical
+                              and management experience.
+
+                              <script>
+                                arrColFillBy[0][4] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD5">
+                              Project
+
+                              <script>
+                                arrColFillBy[0][5] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD6">
+                              Position
+
+                              <script>
+                                arrColFillBy[0][6] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD7">
+                              Relevant technical and management experience
+
+                              <script>
+                                arrColFillBy[0][7] = 2;
+                              </script>
+                            </th>
+                          </tr>
+
+                          <tr id="row2982616_1">
+                            <td class="t-align-center">
+                              <input type="checkbox" id="chk2982616_1" />
+                            </td>
+
+                            <td id="td2982616_1_0" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_1"
+                                id="row_DataType2982616_1_1"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_1"
+                                id="row_FillBy2982616_1_1"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][1] = "";
+                                arrCompType[0][1][1] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982616_1_1"
+                                id="row2982616_1_1"
+                                onblur="chkSizeTextBox('2982616', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][1] = "TEXT";
+
+                                arrDataTypesforCell[0][1][1] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("1");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982616_1_1" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_2"
+                                id="row_DataType2982616_1_2"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_2"
+                                id="row_FillBy2982616_1_2"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][2] = "";
+                                arrCompType[0][1][2] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982616_1_2"
+                                id="row2982616_1_2"
+                                onblur="chkSizeTextBox('2982616', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][2] = "TEXT";
+
+                                arrDataTypesforCell[0][1][2] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("2");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982616_1_2" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_3"
+                                id="row_DataType2982616_1_3"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_3"
+                                id="row_FillBy2982616_1_3"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][3] = "";
+                                arrCompType[0][1][3] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982616_1_3"
+                                id="row2982616_1_3"
+                                onblur="chkSizeTextBox('2982616', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][3] = "TEXT";
+
+                                arrDataTypesforCell[0][1][3] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("3");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982616_1_3" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_4"
+                                id="row_DataType2982616_1_4"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_4"
+                                id="row_FillBy2982616_1_4"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][4] = "";
+                                arrCompType[0][1][4] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982616_1_4"
+                                id="row2982616_1_4"
+                                onblur="chkSizeTextBox('2982616', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][4] = "TEXT";
+
+                                arrDataTypesforCell[0][1][4] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("4");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982616_1_4" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_5"
+                                id="row_DataType2982616_1_5"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_5"
+                                id="row_FillBy2982616_1_5"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][5] = "";
+                                arrCompType[0][1][5] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982616_1_5"
+                                id="row2982616_1_5"
+                                onblur="chkSizeTextBox('2982616', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][5] = "TEXT";
+
+                                arrDataTypesforCell[0][1][5] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("5");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982616_1_5" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_6"
+                                id="row_DataType2982616_1_6"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_6"
+                                id="row_FillBy2982616_1_6"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][6] = "";
+                                arrCompType[0][1][6] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982616_1_6"
+                                id="row2982616_1_6"
+                                onblur="chkSizeTextBox('2982616', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][6] = "TEXT";
+
+                                arrDataTypesforCell[0][1][6] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("6");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982616_1_6" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982616_1_7"
+                                id="row_DataType2982616_1_7"
+                                value="2"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982616_1_7"
+                                id="row_FillBy2982616_1_7"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][7] = "";
+                                arrCompType[0][1][7] = "";
+                              </script>
+
+                              <textarea
+                                name="row2982616_1_7"
+                                id="row2982616_1_7"
+                                onblur="CheckLongText(2982616, this)"
+                                class="formTxtArea_1"
+                                rows="4"
+                              ></textarea>
+
+                              <script>
+                                arrCompType[0][1][7] = "TEXTAREA";
+
+                                arrDataTypesforCell[0][1][7] = "2";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("7");
+                                }
+                                /* */
+                              </script>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody>
+                          <tr>
+                            <td colspan="7" style="display: none">
+                              <label class="formBtn_1" id="lblDeleteTable">
+                                <input
+                                  type="button"
+                                  name="btnDel2982616"
+                                  id="bttnDelnull"
+                                  value="Delete Record"
+                                  onclick="
+                                    DelTable(this.form, 2982616, this, '0')
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_1" id="lblAddTable">
+                                <input
+                                  type="button"
+                                  name="btn2982616"
+                                  id="bttnnull"
+                                  value="Add Record"
+                                  onclick="
+                                    AddBidTable(this.form, 2982616, this)
+                                  "
+                                />
+                              </label>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <input
+                        type="hidden"
+                        value="2982616"
+                        id="hdnTblNum"
+                        name="hdnTblNum"
+                      />
+                    </div>
+                    <script type="text/javascript">
+                      var headSel_Obj =
+                        document.getElementById("headTabTender");
+                      if (headSel_Obj != null) {
+                        headSel_Obj.setAttribute("class", "selected");
+                      }
+                    </script>
+
+                    <script>
+                      var totalInWordAt = -1;
+                      try {
+                        totalInWordAt = TotalWordColId;
+                        if (totalInWordAt < 0) {
+                          totalInWordAt = -1;
+                        }
+                      } catch (err) {
+                        totalInWordAt = -1;
+                      }
+                    </script>
+
+                    <script>
+                      if (arrStaticColIds[0].length > 0) {
+                        for (var j = 0; j < arr.length; j++) {
+                          LoopCounter++;
+                        }
+                      }
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <script>
+                      chkBidTableId.push(2982617);
+                      arrBidCount.push(1);
+                      // Setting TableId in Array
+                      arr[1] = 2982617;
+                      // Setting TableIdwise No of Rows in Array
+                      arrRow[1] = 1;
+                      //alert('tablecnt : 1')
+                      //alert('1');
+                      arrRowsKey[2982617] = 1;
+                      // Setting TableIdwise No of Cols in Array
+                      arrCol[1] = 8;
+                      arrColsKey[2982617] = 8;
+                      // Setting TableIdwise No of Tables in Added
+                      arrTableAdded[1] = 1;
+                      arrTableAddedKey[2982617] = 1;
+                      arrColTotalIds[1] = new Array(8);
+                      arrColTotalWordsIds[1] = new Array(8);
+                      arrColOriValIds[1] = new Array(8);
+                      for (var i = 0; i < arrColTotalIds[1].length; i++) {
+                        arrColTotalIds[1][i] = 0;
+                        arrColTotalWordsIds[1][i] = 0;
+                        arrColOriValIds[1][i] = 0;
+                      }
+                    </script>
+                    <div
+                      id="divMsg"
+                      class="responseMsg successMsg"
+                      style="display: none"
+                    >
+                      &nbsp;
+                    </div>
+                    <table
+                      width="100%"
+                      cellspacing="10"
+                      class="tableList_1 t_space"
+                    >
+                      <tbody>
+                        <tr>
+                          <td width="50%" class="ff" colspan="2">
+                            Present Employment [to be completed only if not
+                            employed by the Tenderer]
+                          </td>
+                          <td class="t-align-right"></td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div style="overflow: auto; min-width: 964px">
+                      <div></div>
+                      <table
+                        width="100%"
+                        cellspacing="0"
+                        class="tableList_1"
+                        id="FormMatrix"
+                      >
+                        <tbody id="MainTable2982617">
+                          <input
+                            type="hidden"
+                            name="tableCount2982617"
+                            value="1"
+                            id="tableCount2982617"
+                          />
+                          <input
+                            type="hidden"
+                            name="originalTableCount2982617"
+                            value="1"
+                            id="originalTableCount2982617"
+                          />
+                          <script>
+                            var lbl_ids = new Array();
+                            var lbl_countid = 0;
+                          </script>
+
+                          <script>
+                            var rowcount = parseInt("1") * parseInt("1");
+                            arrCompType[1] = new Array(rowcount);
+                            arrCellData[1] = new Array(rowcount);
+                            arrDataTypesforCell[1] = new Array(rowcount);
+
+                            for (i = 1; i <= rowcount; i++) {
+                              arrCompType[1][i] = new Array(8);
+                              arrCellData[1][i] = new Array(8);
+                              arrDataTypesforCell[1][i] = new Array(8);
+                            }
+
+                            if (rowcount == 1) {
+                              i = 8;
+                            }
+                            arrColFillBy[1] = new Array(8);
+                          </script>
+
+                          <script>
+                            var totalWordArr = new Array();
+                            var q = 0;
+                          </script>
+
+                          <script>
+                            arrTableFormula[1] = new Array(0); // Stores Formula
+                            arrFormulaFor[1] = new Array(0); // Stores where to Apply Formula
+                            arrIds[1] = new Array(0);
+                          </script>
+
+                          <script language="JavaScript">
+                            arrColIds[1] = new Array();
+                            arrStaticColIds[1] = new Array();
+                            arrForLabelDisp[1] = new Array();
+                          </script>
+
+                          <tr id="ColumnRow">
+                            <th id="addTD1">
+                              Name of Procuring Entity (working under)
+
+                              <script>
+                                arrColFillBy[1][1] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD2">
+                              Address of Procuring Entity (working under)
+
+                              <script>
+                                arrColFillBy[1][2] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD3">
+                              Present Job Title
+
+                              <script>
+                                arrColFillBy[1][3] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD4">
+                              Years with present Procuring Entity
+
+                              <script>
+                                arrColFillBy[1][4] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD5">
+                              Tel No.
+
+                              <script>
+                                arrColFillBy[1][5] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD6">
+                              Fax No.
+
+                              <script>
+                                arrColFillBy[1][6] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD7">
+                              e-mail address
+
+                              <script>
+                                arrColFillBy[1][7] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD8">
+                              Contact [manager/personnel officer]
+
+                              <script>
+                                arrColFillBy[1][8] = 2;
+                              </script>
+                            </th>
+                          </tr>
+
+                          <tr id="row2982617_1">
+                            <td id="td2982617_1_0" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_1"
+                                id="row_DataType2982617_1_1"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_1"
+                                id="row_FillBy2982617_1_1"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][1] = "";
+                                arrCompType[1][1][1] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_1"
+                                id="row2982617_1_1"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][1] = "TEXT";
+
+                                arrDataTypesforCell[1][1][1] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("1");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_1" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_2"
+                                id="row_DataType2982617_1_2"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_2"
+                                id="row_FillBy2982617_1_2"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][2] = "";
+                                arrCompType[1][1][2] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_2"
+                                id="row2982617_1_2"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][2] = "TEXT";
+
+                                arrDataTypesforCell[1][1][2] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("2");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_2" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_3"
+                                id="row_DataType2982617_1_3"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_3"
+                                id="row_FillBy2982617_1_3"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][3] = "";
+                                arrCompType[1][1][3] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_3"
+                                id="row2982617_1_3"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][3] = "TEXT";
+
+                                arrDataTypesforCell[1][1][3] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("3");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_3" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_4"
+                                id="row_DataType2982617_1_4"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_4"
+                                id="row_FillBy2982617_1_4"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][4] = "";
+                                arrCompType[1][1][4] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_4"
+                                id="row2982617_1_4"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][4] = "TEXT";
+
+                                arrDataTypesforCell[1][1][4] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("4");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_4" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_5"
+                                id="row_DataType2982617_1_5"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_5"
+                                id="row_FillBy2982617_1_5"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][5] = "";
+                                arrCompType[1][1][5] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_5"
+                                id="row2982617_1_5"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][5] = "TEXT";
+
+                                arrDataTypesforCell[1][1][5] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("5");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_5" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_6"
+                                id="row_DataType2982617_1_6"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_6"
+                                id="row_FillBy2982617_1_6"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][6] = "";
+                                arrCompType[1][1][6] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_6"
+                                id="row2982617_1_6"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][6] = "TEXT";
+
+                                arrDataTypesforCell[1][1][6] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("6");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_6" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_7"
+                                id="row_DataType2982617_1_7"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_7"
+                                id="row_FillBy2982617_1_7"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][7] = "";
+                                arrCompType[1][1][7] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_7"
+                                id="row2982617_1_7"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][7] = "TEXT";
+
+                                arrDataTypesforCell[1][1][7] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("7");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982617_1_7" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982617_1_8"
+                                id="row_DataType2982617_1_8"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982617_1_8"
+                                id="row_FillBy2982617_1_8"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[1][1][8] = "";
+                                arrCompType[1][1][8] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982617_1_8"
+                                id="row2982617_1_8"
+                                onblur="chkSizeTextBox('2982617', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[1][1][8] = "TEXT";
+
+                                arrDataTypesforCell[1][1][8] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[1].length != parseInt("8") + 1) {
+                                  arrColIds[1].push("8");
+                                }
+                                /* */
+                              </script>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody>
+                          <tr>
+                            <td colspan="8" style="display: none">
+                              <label class="formBtn_1" id="lblDeleteTable">
+                                <input
+                                  type="button"
+                                  name="btnDel2982617"
+                                  id="bttnDelnull"
+                                  value="Delete Record"
+                                  onclick="
+                                    DelTable(this.form, 2982617, this, '0')
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_1" id="lblAddTable">
+                                <input
+                                  type="button"
+                                  name="btn2982617"
+                                  id="bttnnull"
+                                  value="Add Record"
+                                  onclick="
+                                    AddBidTable(this.form, 2982617, this)
+                                  "
+                                />
+                              </label>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <input
+                        type="hidden"
+                        value="2982617"
+                        id="hdnTblNum"
+                        name="hdnTblNum"
+                      />
+                    </div>
+                    <script type="text/javascript">
+                      var headSel_Obj =
+                        document.getElementById("headTabTender");
+                      if (headSel_Obj != null) {
+                        headSel_Obj.setAttribute("class", "selected");
+                      }
+                    </script>
+
+                    <script>
+                      var totalInWordAt = -1;
+                      try {
+                        totalInWordAt = TotalWordColId;
+                        if (totalInWordAt < 0) {
+                          totalInWordAt = -1;
+                        }
+                      } catch (err) {
+                        totalInWordAt = -1;
+                      }
+                    </script>
+
+                    <script>
+                      if (arrStaticColIds[1].length > 0) {
+                        for (var j = 0; j < arr.length; j++) {
+                          LoopCounter++;
+                        }
+                      }
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <script>
+                      chkBidTableId.push(2982618);
+                      arrBidCount.push(1);
+                      // Setting TableId in Array
+                      arr[2] = 2982618;
+                      // Setting TableIdwise No of Rows in Array
+                      arrRow[2] = 1;
+                      //alert('tablecnt : 2')
+                      //alert('1');
+                      arrRowsKey[2982618] = 1;
+                      // Setting TableIdwise No of Cols in Array
+                      arrCol[2] = 8;
+                      arrColsKey[2982618] = 8;
+                      // Setting TableIdwise No of Tables in Added
+                      arrTableAdded[2] = 1;
+                      arrTableAddedKey[2982618] = 1;
+                      arrColTotalIds[2] = new Array(8);
+                      arrColTotalWordsIds[2] = new Array(8);
+                      arrColOriValIds[2] = new Array(8);
+                      for (var i = 0; i < arrColTotalIds[2].length; i++) {
+                        arrColTotalIds[2][i] = 0;
+                        arrColTotalWordsIds[2][i] = 0;
+                        arrColOriValIds[2][i] = 0;
+                      }
+                    </script>
+                    <div
+                      id="divMsg"
+                      class="responseMsg successMsg"
+                      style="display: none"
+                    >
+                      &nbsp;
+                    </div>
+                    <table
+                      width="100%"
+                      cellspacing="10"
+                      class="tableList_1 t_space"
+                    >
+                      <tbody>
+                        <tr>
+                          <td width="50%" class="ff" colspan="2">
+                            Proposed Position and Personal Data
+                          </td>
+                          <td class="t-align-right"></td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div style="overflow: auto; min-width: 964px">
+                      <div></div>
+                      <table
+                        width="100%"
+                        cellspacing="0"
+                        class="tableList_1"
+                        id="FormMatrix"
+                      >
+                        <tbody id="MainTable2982618">
+                          <input
+                            type="hidden"
+                            name="tableCount2982618"
+                            value="1"
+                            id="tableCount2982618"
+                          />
+                          <input
+                            type="hidden"
+                            name="originalTableCount2982618"
+                            value="1"
+                            id="originalTableCount2982618"
+                          />
+                          <script>
+                            var lbl_ids = new Array();
+                            var lbl_countid = 0;
+                          </script>
+
+                          <script>
+                            var rowcount = parseInt("1") * parseInt("1");
+                            arrCompType[2] = new Array(rowcount);
+                            arrCellData[2] = new Array(rowcount);
+                            arrDataTypesforCell[2] = new Array(rowcount);
+
+                            for (i = 1; i <= rowcount; i++) {
+                              arrCompType[2][i] = new Array(8);
+                              arrCellData[2][i] = new Array(8);
+                              arrDataTypesforCell[2][i] = new Array(8);
+                            }
+
+                            if (rowcount == 1) {
+                              i = 8;
+                            }
+                            arrColFillBy[2] = new Array(8);
+                          </script>
+
+                          <script>
+                            var totalWordArr = new Array();
+                            var q = 0;
+                          </script>
+
+                          <script>
+                            arrTableFormula[2] = new Array(0); // Stores Formula
+                            arrFormulaFor[2] = new Array(0); // Stores where to Apply Formula
+                            arrIds[2] = new Array(0);
+                          </script>
+
+                          <script language="JavaScript">
+                            arrColIds[2] = new Array();
+                            arrStaticColIds[2] = new Array();
+                            arrForLabelDisp[2] = new Array();
+                          </script>
+
+                          <tr id="ColumnRow">
+                            <th id="addTD1">
+                              Proposed Position
+
+                              <script>
+                                arrColFillBy[2][1] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD2">
+                              Proposed Position<br />(Prime/ Alternative)
+
+                              <script>
+                                arrColFillBy[2][2] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD3">
+                              Name
+
+                              <script>
+                                arrColFillBy[2][3] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD4">
+                              Date of Birth
+
+                              <script>
+                                arrColFillBy[2][4] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD5">
+                              Years overall experience
+
+                              <script>
+                                arrColFillBy[2][5] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD6">
+                              National ID Number
+
+                              <script>
+                                arrColFillBy[2][6] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD7">
+                              Years of employment with the Tenderer
+
+                              <script>
+                                arrColFillBy[2][7] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD8">
+                              Professional Qualifications
+
+                              <script>
+                                arrColFillBy[2][8] = 2;
+                              </script>
+                            </th>
+                          </tr>
+
+                          <tr id="row2982618_1">
+                            <td id="td2982618_1_0" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_1"
+                                id="row_DataType2982618_1_1"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_1"
+                                id="row_FillBy2982618_1_1"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][1] = "";
+                                arrCompType[2][1][1] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_1"
+                                id="row2982618_1_1"
+                                onblur="chkSizeTextBox('2982618', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[2][1][1] = "TEXT";
+
+                                arrDataTypesforCell[2][1][1] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("1");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_1" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_2"
+                                id="row_DataType2982618_1_2"
+                                value="10"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_2"
+                                id="row_FillBy2982618_1_2"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][2] = "";
+                                arrCompType[2][1][2] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_2"
+                                id="row2982618_1_2"
+                                style="display: none"
+                                class="formTxtBox_2"
+                              />
+
+                              <select
+                                id="idcombodetail2982618_1_2"
+                                name="namecombodetail2982618_1_2"
+                                class="formSelect_1"
+                                onchange="changeTextVal(this, '2982618')"
+                              >
+                                <option value="1" selected="selected">
+                                  Prime Candidate
+                                </option>
+                                <option value="2">Alternative Candidate</option>
+                              </select>
+                              <script language="javascript" defer="">
+                                //combo_val.push("idcombodetail2982618_1_2");
+                                //combo_val_tableid.push("2982618");
+                                changeTextVal(
+                                  document.getElementById(
+                                    "idcombodetail2982618_1_2",
+                                  ),
+                                  "2982618",
+                                );
+                              </script>
+
+                              <script>
+                                arrCompType[2][1][2] = "TEXT";
+
+                                arrDataTypesforCell[2][1][2] = "10";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("2");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_2" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_3"
+                                id="row_DataType2982618_1_3"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_3"
+                                id="row_FillBy2982618_1_3"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][3] = "";
+                                arrCompType[2][1][3] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_3"
+                                id="row2982618_1_3"
+                                onblur="chkSizeTextBox('2982618', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[2][1][3] = "TEXT";
+
+                                arrDataTypesforCell[2][1][3] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("3");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_3" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_4"
+                                id="row_DataType2982618_1_4"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_4"
+                                id="row_FillBy2982618_1_4"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][4] = "";
+                                arrCompType[2][1][4] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_4"
+                                id="row2982618_1_4"
+                                onblur="chkSizeTextBox('2982618', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[2][1][4] = "TEXT";
+
+                                arrDataTypesforCell[2][1][4] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("4");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_4" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_5"
+                                id="row_DataType2982618_1_5"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_5"
+                                id="row_FillBy2982618_1_5"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][5] = "";
+                                arrCompType[2][1][5] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_5"
+                                id="row2982618_1_5"
+                                onblur="chkSizeTextBox('2982618', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[2][1][5] = "TEXT";
+
+                                arrDataTypesforCell[2][1][5] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("5");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_5" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_6"
+                                id="row_DataType2982618_1_6"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_6"
+                                id="row_FillBy2982618_1_6"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][6] = "";
+                                arrCompType[2][1][6] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_6"
+                                id="row2982618_1_6"
+                                onblur="chkSizeTextBox('2982618', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[2][1][6] = "TEXT";
+
+                                arrDataTypesforCell[2][1][6] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("6");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_6" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_7"
+                                id="row_DataType2982618_1_7"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_7"
+                                id="row_FillBy2982618_1_7"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][7] = "";
+                                arrCompType[2][1][7] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982618_1_7"
+                                id="row2982618_1_7"
+                                onblur="chkSizeTextBox('2982618', this)"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[2][1][7] = "TEXT";
+
+                                arrDataTypesforCell[2][1][7] = "1";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("7");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982618_1_7" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982618_1_8"
+                                id="row_DataType2982618_1_8"
+                                value="2"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982618_1_8"
+                                id="row_FillBy2982618_1_8"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[2][1][8] = "";
+                                arrCompType[2][1][8] = "";
+                              </script>
+
+                              <textarea
+                                name="row2982618_1_8"
+                                id="row2982618_1_8"
+                                onblur="CheckLongText(2982618, this)"
+                                class="formTxtArea_1"
+                                rows="4"
+                              ></textarea>
+
+                              <script>
+                                arrCompType[2][1][8] = "TEXTAREA";
+
+                                arrDataTypesforCell[2][1][8] = "2";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[2].length != parseInt("8") + 1) {
+                                  arrColIds[2].push("8");
+                                }
+                                /* */
+                              </script>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody>
+                          <tr>
+                            <td colspan="8" style="display: none">
+                              <label class="formBtn_1" id="lblDeleteTable">
+                                <input
+                                  type="button"
+                                  name="btnDel2982618"
+                                  id="bttnDelnull"
+                                  value="Delete Record"
+                                  onclick="
+                                    DelTable(this.form, 2982618, this, '0')
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_1" id="lblAddTable">
+                                <input
+                                  type="button"
+                                  name="btn2982618"
+                                  id="bttnnull"
+                                  value="Add Record"
+                                  onclick="
+                                    AddBidTable(this.form, 2982618, this)
+                                  "
+                                />
+                              </label>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <input
+                        type="hidden"
+                        value="2982618"
+                        id="hdnTblNum"
+                        name="hdnTblNum"
+                      />
+                    </div>
+                    <script type="text/javascript">
+                      var headSel_Obj =
+                        document.getElementById("headTabTender");
+                      if (headSel_Obj != null) {
+                        headSel_Obj.setAttribute("class", "selected");
+                      }
+                    </script>
+
+                    <script>
+                      var totalInWordAt = -1;
+                      try {
+                        totalInWordAt = TotalWordColId;
+                        if (totalInWordAt < 0) {
+                          totalInWordAt = -1;
+                        }
+                      } catch (err) {
+                        totalInWordAt = -1;
+                      }
+                    </script>
+
+                    <script>
+                      if (arrStaticColIds[2].length > 0) {
+                        for (var j = 0; j < arr.length; j++) {
+                          LoopCounter++;
+                        }
+                      }
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <script>
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <table
+                      width="100%"
+                      cellspacing="0"
+                      cellpadding="0"
+                      class="formStyle_1 t_space"
+                    >
+                      <tbody>
+                        <tr style="color: red">
+                          <td>&nbsp;</td>
+
+                          <td align="left">
+                            <span id="msgId"
+                              >Please click on 'Sign' button to sign the
+                              form</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>&nbsp;</td>
+                          <td align="left" width="90%">
+                            <div
+                              class="btnContainer t_space"
+                              style="width: 90%"
+                            >
+                              <label class="bidFormBtn_1" id="lblSign">
+                                <input
+                                  type="button"
+                                  name="sign"
+                                  id="sign"
+                                  value="Sign"
+                                  onclick="return SignNVerify();"
+                                />
+                              </label>
+                              <label class="bidFormBtn_1" id="lblSignWithPk">
+                                <input
+                                  type="button"
+                                  name="signWithPk"
+                                  id="signWithPk"
+                                  value="Sign with PKI"
+                                  onclick="
+                                    alert(
+                                      'This functionality is under Development',
+                                      'Bid Submission',
+                                    )
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_disabled" id="lblEncrypt">
+                                <input
+                                  disabled="true"
+                                  type="button"
+                                  name="encrypt"
+                                  id="encrypt"
+                                  value="Encrypt"
+                                  onclick="return encryptData(1);"
+                                />
+                              </label>
+                              <label class="formBtn_disabled" id="lblSave">
+                                <input
+                                  disabled="true"
+                                  type="submit"
+                                  name="save"
+                                  id="save"
+                                  value="Save"
+                                  onclick="return chkValidate(this);"
+                                />
+                              </label>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colspan="2">&nbsp;</td>
+                        </tr>
+                        <tr>
+                          <td width="10%" class="ff">
+                            e-Signature / Hash of Document :
+                          </td>
+                          <td align="left" width="90%">
+                            <textarea
+                              name="signedData"
+                              cols="90"
+                              readonly="readOnly"
+                              id="signedData"
+                              width="100%"
+                              class="formTxtBox_1"
+                            ></textarea>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</form>

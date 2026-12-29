@@ -1,0 +1,671 @@
+<form
+  id="frmBidSubmit"
+  name="frmBidSubmit"
+  method="post"
+  action="GetBidDataLTM.jsp"
+>
+  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+    <tbody>
+      <tr valign="top">
+        <td class="contentArea_1">
+          <div class="t_space">
+            <div class="pageHead_1" id="divFormName">
+              Activities Form
+              <span style="float: right; text-align: right">
+                <a
+                  class="action-button-goback"
+                  href="LotTendPrep.jsp?tab=4&amp;tenderId=1396638"
+                  title="Bid Dashboard"
+                  >Go Back To Dashboard</a
+                >
+              </span>
+            </div>
+
+            <!--<div align="right"><strong>In Text box - 1000 Characters are allowed.</strong></div>
+                                <div align="right"><strong>In Text area - 5000 Characters are allowed.</strong></div>-->
+            <input id="fType" value="activities" type="hidden" />
+            <table
+              border="0"
+              cellspacing="10"
+              cellpadding="0"
+              class="formStyle_1"
+              width="100%"
+            >
+              <tbody>
+                <tr>
+                  <td>
+                    <input
+                      type="hidden"
+                      name="hdnTenderId"
+                      id="hdnTenderId"
+                      value="1396638"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnFormId"
+                      id="hdnFormId"
+                      value="1888886"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnLotId"
+                      id="hdnLotId"
+                      value="0"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnPriceBid"
+                      id="hdnPriceBid"
+                      value="no"
+                    />
+                    <!-- Dohatec Start -->
+                    <input
+                      type="hidden"
+                      id="hdnEncrypt"
+                      name="hdnEncrypt"
+                      value="null"
+                    />
+                    <!-- Dohatec End -->
+
+                    <script>
+                      chkBidTableId.push(2982615);
+                      arrBidCount.push(1);
+                      // Setting TableId in Array
+                      arr[0] = 2982615;
+                      // Setting TableIdwise No of Rows in Array
+                      arrRow[0] = 1;
+                      //alert('tablecnt : 0')
+                      //alert('1');
+                      arrRowsKey[2982615] = 1;
+                      // Setting TableIdwise No of Cols in Array
+                      arrCol[0] = 7;
+                      arrColsKey[2982615] = 7;
+                      // Setting TableIdwise No of Tables in Added
+                      arrTableAdded[0] = 1;
+                      arrTableAddedKey[2982615] = 1;
+                      arrColTotalIds[0] = new Array(7);
+                      arrColTotalWordsIds[0] = new Array(7);
+                      arrColOriValIds[0] = new Array(7);
+                      for (var i = 0; i < arrColTotalIds[0].length; i++) {
+                        arrColTotalIds[0][i] = 0;
+                        arrColTotalWordsIds[0][i] = 0;
+                        arrColOriValIds[0][i] = 0;
+                      }
+                    </script>
+                    <div
+                      id="divMsg"
+                      class="responseMsg successMsg"
+                      style="display: none"
+                    >
+                      &nbsp;
+                    </div>
+                    <table
+                      width="100%"
+                      cellspacing="10"
+                      class="tableList_1 t_space"
+                    >
+                      <tbody>
+                        <tr>
+                          <td width="50%" class="ff" colspan="2">Activities</td>
+                          <td class="t-align-right"></td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div style="overflow: auto; min-width: 964px">
+                      <div></div>
+                      <table
+                        width="100%"
+                        cellspacing="0"
+                        class="tableList_1"
+                        id="FormMatrix"
+                      >
+                        <tbody id="MainTable2982615">
+                          <input
+                            type="hidden"
+                            name="tableCount2982615"
+                            value="1"
+                            id="tableCount2982615"
+                          />
+                          <input
+                            type="hidden"
+                            name="originalTableCount2982615"
+                            value="1"
+                            id="originalTableCount2982615"
+                          />
+                          <script>
+                            var lbl_ids = new Array();
+                            var lbl_countid = 0;
+                          </script>
+
+                          <script>
+                            var rowcount = parseInt("1") * parseInt("1");
+                            arrCompType[0] = new Array(rowcount);
+                            arrCellData[0] = new Array(rowcount);
+                            arrDataTypesforCell[0] = new Array(rowcount);
+
+                            for (i = 1; i <= rowcount; i++) {
+                              arrCompType[0][i] = new Array(7);
+                              arrCellData[0][i] = new Array(7);
+                              arrDataTypesforCell[0][i] = new Array(7);
+                            }
+
+                            if (rowcount == 1) {
+                              i = 7;
+                            }
+                            arrColFillBy[0] = new Array(7);
+                          </script>
+
+                          <script>
+                            var totalWordArr = new Array();
+                            var q = 0;
+                          </script>
+
+                          <script>
+                            arrTableFormula[0] = new Array(0); // Stores Formula
+                            arrFormulaFor[0] = new Array(0); // Stores where to Apply Formula
+                            arrIds[0] = new Array(0);
+                          </script>
+
+                          <script language="JavaScript">
+                            arrColIds[0] = new Array();
+                            arrStaticColIds[0] = new Array();
+                            arrForLabelDisp[0] = new Array();
+                          </script>
+
+                          <tr id="ColumnRow">
+                            <th id="addTD1">
+                              Sr. No.
+
+                              <script>
+                                arrColFillBy[0][1] = 1;
+                              </script>
+                            </th>
+
+                            <th id="addTD2">
+                              Activity Name
+
+                              <script>
+                                arrColFillBy[0][2] = 1;
+                              </script>
+                            </th>
+
+                            <th id="addTD3">
+                              Description
+
+                              <script>
+                                arrColFillBy[0][3] = 1;
+                              </script>
+                            </th>
+
+                            <th id="addTD4">
+                              Physical Progress (%)
+
+                              <script>
+                                arrColFillBy[0][4] = 1;
+                              </script>
+                            </th>
+
+                            <th id="addTD5">
+                              Sectional Name
+
+                              <script>
+                                arrColFillBy[0][5] = 1;
+                              </script>
+                            </th>
+
+                            <th id="addTD6">
+                              Duration of Activity Start (In Days)<br />[Insert
+                              days from Possession Date]
+
+                              <script>
+                                arrColFillBy[0][6] = 2;
+                              </script>
+                            </th>
+
+                            <th id="addTD7">
+                              Activity Duration (In Days)
+
+                              <script>
+                                arrColFillBy[0][7] = 2;
+                              </script>
+                            </th>
+                          </tr>
+
+                          <tr id="row2982615_1">
+                            <td id="td2982615_1_0" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_1"
+                                id="row_DataType2982615_1_1"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_1"
+                                id="row_FillBy2982615_1_1"
+                                value="1"
+                              />
+
+                              <script>
+                                arrCellData[0][1][1] = "1";
+                                arrCompType[0][1][1] = "";
+                              </script>
+
+                              <label
+                                name="lbl@2982615_1_1"
+                                id="lbl@2982615_1_1"
+                                value=""
+                              >
+                                1
+                              </label>
+                              <script>
+                                lbl_ids[lbl_countid] = "lbl@2982615_1_1";
+                                lbl_countid++;
+                              </script>
+
+                              <script>
+                                arrStaticColIds[0].push("1");
+                              </script>
+                            </td>
+
+                            <td id="td2982615_1_1" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_2"
+                                id="row_DataType2982615_1_2"
+                                value="2"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_2"
+                                id="row_FillBy2982615_1_2"
+                                value="1"
+                              />
+
+                              <script>
+                                arrCellData[0][1][2] = "All 	Activities";
+                                arrCompType[0][1][2] = "";
+                              </script>
+
+                              <label
+                                name="lbl@2982615_1_2"
+                                id="lbl@2982615_1_2"
+                                value=""
+                              >
+                                All Activities
+                              </label>
+                              <script>
+                                lbl_ids[lbl_countid] = "lbl@2982615_1_2";
+                                lbl_countid++;
+                              </script>
+
+                              <script>
+                                arrStaticColIds[0].push("2");
+                              </script>
+                            </td>
+
+                            <td id="td2982615_1_2" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_3"
+                                id="row_DataType2982615_1_3"
+                                value="2"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_3"
+                                id="row_FillBy2982615_1_3"
+                                value="1"
+                              />
+
+                              <script>
+                                arrCellData[0][1][3] = "All 	Activities";
+                                arrCompType[0][1][3] = "";
+                              </script>
+
+                              <label
+                                name="lbl@2982615_1_3"
+                                id="lbl@2982615_1_3"
+                                value=""
+                              >
+                                All Activities
+                              </label>
+                              <script>
+                                lbl_ids[lbl_countid] = "lbl@2982615_1_3";
+                                lbl_countid++;
+                              </script>
+
+                              <script>
+                                arrStaticColIds[0].push("3");
+                              </script>
+                            </td>
+
+                            <td id="td2982615_1_3" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_4"
+                                id="row_DataType2982615_1_4"
+                                value="1"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_4"
+                                id="row_FillBy2982615_1_4"
+                                value="1"
+                              />
+
+                              <script>
+                                arrCellData[0][1][4] = "100";
+                                arrCompType[0][1][4] = "";
+                              </script>
+
+                              <label
+                                name="lbl@2982615_1_4"
+                                id="lbl@2982615_1_4"
+                                value=""
+                              >
+                                100
+                              </label>
+                              <script>
+                                lbl_ids[lbl_countid] = "lbl@2982615_1_4";
+                                lbl_countid++;
+                              </script>
+
+                              <script>
+                                arrStaticColIds[0].push("4");
+                              </script>
+                            </td>
+
+                            <td id="td2982615_1_4" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_5"
+                                id="row_DataType2982615_1_5"
+                                value="10"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_5"
+                                id="row_FillBy2982615_1_5"
+                                value="1"
+                              />
+
+                              <script>
+                                                                arrCellData[0][1][5] = 'The Works consist of as shown in BOQ, Drawing, Design & Specifications.	2027-02-10
+                                Hide';
+                                                                arrCompType[0][1][5] = '';
+                              </script>
+
+                              <label
+                                name="lbl@2982615_1_5"
+                                id="lbl@2982615_1_5"
+                                value=""
+                              >
+                                The Works consist of as shown in BOQ, Drawing,
+                                Design &amp; Specifications. 2027-02-10<br />Hide
+                              </label>
+                              <script>
+                                lbl_ids[lbl_countid] = "lbl@2982615_1_5";
+                                lbl_countid++;
+                              </script>
+
+                              <script>
+                                arrStaticColIds[0].push("5");
+                              </script>
+                            </td>
+
+                            <td id="td2982615_1_5" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_6"
+                                id="row_DataType2982615_1_6"
+                                value="4"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_6"
+                                id="row_FillBy2982615_1_6"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][6] = "";
+                                arrCompType[0][1][6] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982615_1_6"
+                                id="row2982615_1_6"
+                                maxlength="4"
+                                placeholder="Number of Days"
+                                onblur="CheckNumeric('2982615', this, '0')"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][6] = "TEXT";
+
+                                arrDataTypesforCell[0][1][6] = "4";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("6");
+                                }
+                                /* */
+                              </script>
+                            </td>
+
+                            <td id="td2982615_1_6" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982615_1_7"
+                                id="row_DataType2982615_1_7"
+                                value="4"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982615_1_7"
+                                id="row_FillBy2982615_1_7"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][7] = "";
+                                arrCompType[0][1][7] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982615_1_7"
+                                id="row2982615_1_7"
+                                maxlength="4"
+                                placeholder="Number of Days"
+                                onblur="CheckNumeric('2982615', this, '0')"
+                                class="formTxtBox_2"
+                              />
+
+                              <script>
+                                arrCompType[0][1][7] = "TEXT";
+
+                                arrDataTypesforCell[0][1][7] = "4";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("7") + 1) {
+                                  arrColIds[0].push("7");
+                                }
+                                /* */
+                              </script>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody>
+                          <tr>
+                            <td colspan="7" style="display: none">
+                              <label class="formBtn_1" id="lblDeleteTable">
+                                <input
+                                  type="button"
+                                  name="btnDel2982615"
+                                  id="bttnDelnull"
+                                  value="Delete Record"
+                                  onclick="
+                                    DelTable(this.form, 2982615, this, '0')
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_1" id="lblAddTable">
+                                <input
+                                  type="button"
+                                  name="btn2982615"
+                                  id="bttnnull"
+                                  value="Add Record"
+                                  onclick="
+                                    AddBidTable(this.form, 2982615, this)
+                                  "
+                                />
+                              </label>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <input
+                        type="hidden"
+                        value="2982615"
+                        id="hdnTblNum"
+                        name="hdnTblNum"
+                      />
+                    </div>
+                    <script type="text/javascript">
+                      var headSel_Obj =
+                        document.getElementById("headTabTender");
+                      if (headSel_Obj != null) {
+                        headSel_Obj.setAttribute("class", "selected");
+                      }
+                    </script>
+
+                    <script>
+                      var totalInWordAt = -1;
+                      try {
+                        totalInWordAt = TotalWordColId;
+                        if (totalInWordAt < 0) {
+                          totalInWordAt = -1;
+                        }
+                      } catch (err) {
+                        totalInWordAt = -1;
+                      }
+                    </script>
+
+                    <script>
+                      if (arrStaticColIds[0].length > 0) {
+                        for (var j = 0; j < arr.length; j++) {
+                          LoopCounter++;
+                        }
+                      }
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <script>
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <table
+                      width="100%"
+                      cellspacing="0"
+                      cellpadding="0"
+                      class="formStyle_1 t_space"
+                    >
+                      <tbody>
+                        <tr style="color: red">
+                          <td>&nbsp;</td>
+
+                          <td align="left">
+                            <span id="msgId"
+                              >Please click on 'Sign' button to sign the
+                              form</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>&nbsp;</td>
+                          <td align="left" width="90%">
+                            <div
+                              class="btnContainer t_space"
+                              style="width: 90%"
+                            >
+                              <label class="bidFormBtn_1" id="lblSign">
+                                <input
+                                  type="button"
+                                  name="sign"
+                                  id="sign"
+                                  value="Sign"
+                                  onclick="return SignNVerify();"
+                                />
+                              </label>
+                              <label class="bidFormBtn_1" id="lblSignWithPk">
+                                <input
+                                  type="button"
+                                  name="signWithPk"
+                                  id="signWithPk"
+                                  value="Sign with PKI"
+                                  onclick="
+                                    alert(
+                                      'This functionality is under Development',
+                                      'Bid Submission',
+                                    )
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_disabled" id="lblEncrypt">
+                                <input
+                                  disabled="true"
+                                  type="button"
+                                  name="encrypt"
+                                  id="encrypt"
+                                  value="Encrypt"
+                                  onclick="return encryptData(1);"
+                                />
+                              </label>
+                              <label class="formBtn_disabled" id="lblSave">
+                                <input
+                                  disabled="true"
+                                  type="submit"
+                                  name="save"
+                                  id="save"
+                                  value="Save"
+                                  onclick="return chkValidate(this);"
+                                />
+                              </label>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colspan="2">&nbsp;</td>
+                        </tr>
+                        <tr>
+                          <td width="10%" class="ff">
+                            e-Signature / Hash of Document :
+                          </td>
+                          <td align="left" width="90%">
+                            <textarea
+                              name="signedData"
+                              cols="90"
+                              readonly="readOnly"
+                              id="signedData"
+                              width="100%"
+                              class="formTxtBox_1"
+                            ></textarea>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</form>

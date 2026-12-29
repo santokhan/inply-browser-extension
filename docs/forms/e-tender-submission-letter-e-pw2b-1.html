@@ -1,0 +1,575 @@
+<form
+  id="frmBidSubmit"
+  name="frmBidSubmit"
+  method="post"
+  action="GetBidDataLTM.jsp"
+>
+  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+    <tbody>
+      <tr valign="top">
+        <td class="contentArea_1">
+          <div class="t_space">
+            <div class="pageHead_1" id="divFormName">
+              e-Tender Submission Letter (Form e-PW2B-1)
+              <span style="float: right; text-align: right">
+                <a
+                  class="action-button-goback"
+                  href="LotTendPrep.jsp?tab=4&amp;tenderId=1396638"
+                  title="Bid Dashboard"
+                  >Go Back To Dashboard</a
+                >
+              </span>
+            </div>
+
+            <!--<div align="right"><strong>In Text box - 1000 Characters are allowed.</strong></div>
+                                <div align="right"><strong>In Text area - 5000 Characters are allowed.</strong></div>-->
+            <input id="fType" value="na" type="hidden" />
+            <table
+              border="0"
+              cellspacing="10"
+              cellpadding="0"
+              class="formStyle_1"
+              width="100%"
+            >
+              <tbody>
+                <tr>
+                  <td>
+                    <input
+                      type="hidden"
+                      name="hdnTenderId"
+                      id="hdnTenderId"
+                      value="1396638"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnFormId"
+                      id="hdnFormId"
+                      value="1888884"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnLotId"
+                      id="hdnLotId"
+                      value="0"
+                    />
+                    <input
+                      type="hidden"
+                      name="hdnPriceBid"
+                      id="hdnPriceBid"
+                      value="no"
+                    />
+                    <!-- Dohatec Start -->
+                    <input
+                      type="hidden"
+                      id="hdnEncrypt"
+                      name="hdnEncrypt"
+                      value="null"
+                    />
+                    <!-- Dohatec End -->
+
+                    <script>
+                      chkBidTableId.push(2982610);
+                      arrBidCount.push(1);
+                      // Setting TableId in Array
+                      arr[0] = 2982610;
+                      // Setting TableIdwise No of Rows in Array
+                      arrRow[0] = 1;
+                      //alert('tablecnt : 0')
+                      //alert('1');
+                      arrRowsKey[2982610] = 1;
+                      // Setting TableIdwise No of Cols in Array
+                      arrCol[0] = 2;
+                      arrColsKey[2982610] = 2;
+                      // Setting TableIdwise No of Tables in Added
+                      arrTableAdded[0] = 1;
+                      arrTableAddedKey[2982610] = 1;
+                      arrColTotalIds[0] = new Array(2);
+                      arrColTotalWordsIds[0] = new Array(2);
+                      arrColOriValIds[0] = new Array(2);
+                      for (var i = 0; i < arrColTotalIds[0].length; i++) {
+                        arrColTotalIds[0][i] = 0;
+                        arrColTotalWordsIds[0][i] = 0;
+                        arrColOriValIds[0][i] = 0;
+                      }
+                    </script>
+                    <div
+                      id="divMsg"
+                      class="responseMsg successMsg"
+                      style="display: none"
+                    >
+                      &nbsp;
+                    </div>
+                    <table
+                      width="100%"
+                      cellspacing="10"
+                      class="tableList_1 t_space"
+                    ></table>
+
+                    <div style="overflow: auto; min-width: 964px">
+                      <div></div>
+                      <table
+                        width="100%"
+                        cellspacing="0"
+                        class="tableList_1"
+                        id="FormMatrix"
+                      >
+                        <tbody id="MainTable2982610">
+                          <input
+                            type="hidden"
+                            name="tableCount2982610"
+                            value="1"
+                            id="tableCount2982610"
+                          />
+                          <input
+                            type="hidden"
+                            name="originalTableCount2982610"
+                            value="1"
+                            id="originalTableCount2982610"
+                          />
+                          <script>
+                            var lbl_ids = new Array();
+                            var lbl_countid = 0;
+                          </script>
+
+                          <script>
+                            var rowcount = parseInt("1") * parseInt("1");
+                            arrCompType[0] = new Array(rowcount);
+                            arrCellData[0] = new Array(rowcount);
+                            arrDataTypesforCell[0] = new Array(rowcount);
+
+                            for (i = 1; i <= rowcount; i++) {
+                              arrCompType[0][i] = new Array(2);
+                              arrCellData[0][i] = new Array(2);
+                              arrDataTypesforCell[0][i] = new Array(2);
+                            }
+
+                            if (rowcount == 1) {
+                              i = 2;
+                            }
+                            arrColFillBy[0] = new Array(2);
+                          </script>
+
+                          <script>
+                            var totalWordArr = new Array();
+                            var q = 0;
+                          </script>
+
+                          <script>
+                            arrTableFormula[0] = new Array(0); // Stores Formula
+                            arrFormulaFor[0] = new Array(0); // Stores where to Apply Formula
+                            arrIds[0] = new Array(0);
+                          </script>
+
+                          <script language="JavaScript">
+                            arrColIds[0] = new Array();
+                            arrStaticColIds[0] = new Array();
+                            arrForLabelDisp[0] = new Array();
+                          </script>
+
+                          <tr id="ColumnRow">
+                            <th id="addTD1">
+                              Description
+
+                              <script>
+                                arrColFillBy[0][1] = 1;
+                              </script>
+                            </th>
+
+                            <th id="addTD2">
+                              Tenderer's Response
+
+                              <script>
+                                arrColFillBy[0][2] = 2;
+                              </script>
+                            </th>
+                          </tr>
+
+                          <tr id="row2982610_1">
+                            <td id="td2982610_1_0" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982610_1_1"
+                                id="row_DataType2982610_1_1"
+                                value="2"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982610_1_1"
+                                id="row_FillBy2982610_1_1"
+                                value="1"
+                              />
+
+                              <script>
+                                                                arrCellData[0][1][1] = 'We, the undersigned, tender to execute Works and Physical services in conformity with the Conditions of Contract and associated Contract documents and e-TD.
+
+                                In accordance with ITT Clause 22 and 23, the  price applies to our Tender.
+
+                                In signing this letter in the form of e-Signature/Digital Signature (by clicking on a Final Submission button, Tenderer is signing this e-tender submission document), and in submission of our e-Tender, we also confirm that:
+
+                                (a)	our Tender shall be valid for the period stated in the Tender Data Sheet (ITT Sub Clause 26.1) and it shall remain binding upon us and may be accepted at any time before the expiration of that period;
+
+                                (b)	a Tender Security is submitted in e-GP System through e-GP Registered Bank in the amount stated in the Tender Data Sheet (ITT Sub Clause 28.1) and valid for a period of twenty-eight (28) days beyond the Tender Validity date;
+
+                                (c)	if our Tender is accepted and if it is required by the Procuring Entity, we commit to furnishing a Performance Security within the time stated under ITT Sub Clause 57.2 in the amount stated in the Tender Data Sheet (ITT Sub Clause 55.1) and in the form specified in the Tender Data Sheet (ITT Sub Clause 57.1) valid for a period of twenty-eight (28) days beyond the date of issue of the Completion Certificate of the Works;
+
+                                (d)	we have examined and have no reservations to the Tender Document including Addendum issued in accordance with the Instructions to Tenderers (ITT Clause 9);
+
+                                (e)	we, for any part of the contract resulting from this Tender process, have nationals from Bangladesh only, in accordance with ITT Sub Clause 5.1;
+
+                                (f)	we are submitting this Tender as a sole Tenderer in accordance with ITT Sub Clause 17.1
+
+                                (g)	we declare that we are not associated, nor have been associated in the past, directly or indirectly, with a consultant or any other entity that has prepared the design, specifications and other documents in accordance with ITT Sub Clause 5.5;
+
+                                (h)	we have not been declared ineligible by the Government of Bangladesh on charges of engaging in corrupt, fraudulent, collusive, coercive or obstructive practices in accordance with ITT Sub Clause 5.6;
+
+                                (i)	furthermore, we are aware of ITT Clause 4 concerning such practices and pledge not to indulge in such practices in competing for or in executing the Contract;
+
+                                (j)	we confirm that we are not currently suspended or debarred in connection with ITT Clause 5.7,
+
+                                (k)	we are not participating as Tenderer in more than one Tender in this Tendering process. We understand that your written Notification of Award shall constitute the acceptance of our Tender and shall become a binding Contract between us, until a formal Contract is prepared and executed;
+
+                                (l)	we confirm that we do not have a record of insolvency, receivership, bankrupt or being wound up, our business activities were not been suspended, and it was not been the subject of legal proceedings in accordance with ITT Sub Clause 5.8;
+
+                                (m)	we confirm that we have fulfilled our obligations to pay taxes and social security contributions applicable under the relevant national laws and regulations of Bangladesh in accordance with ITT Sub Clause 5.4;
+
+                                (n)	we understand that you reserve the right to reject all the Tenders or annul the Tender proceedings, without incurring any liability to Tenderer, in accordance with ITT Clause 50.
+
+                                (o)	The total price of our Tender is mentioned in the Grand summary as auto-generated by the e-GP system.';
+                                                                arrCompType[0][1][1] = '';
+                              </script>
+
+                              <label
+                                name="lbl@2982610_1_1"
+                                id="lbl@2982610_1_1"
+                                value=""
+                              >
+                                We, the undersigned, tender to execute Works and
+                                Physical services in conformity with the
+                                Conditions of Contract and associated Contract
+                                documents and e-TD. <br /><br />In accordance
+                                with ITT Clause 22 and 23, the price applies to
+                                our Tender.<br /><br />In signing this letter in
+                                the form of e-Signature/Digital Signature (by
+                                clicking on a Final Submission button, Tenderer
+                                is signing this e-tender submission document),
+                                and in submission of our e-Tender, we also
+                                confirm that:<br /><br />(a) our Tender shall be
+                                valid for the period stated in the Tender Data
+                                Sheet (ITT Sub Clause 26.1) and it shall remain
+                                binding upon us and may be accepted at any time
+                                before the expiration of that period;<br /><br />(b)
+                                a Tender Security is submitted in e-GP System
+                                through e-GP Registered Bank in the amount
+                                stated in the Tender Data Sheet (ITT Sub Clause
+                                28.1) and valid for a period of twenty-eight
+                                (28) days beyond the Tender Validity date;
+                                <br /><br />(c) if our Tender is accepted and if
+                                it is required by the Procuring Entity, we
+                                commit to furnishing a Performance Security
+                                within the time stated under ITT Sub Clause 57.2
+                                in the amount stated in the Tender Data Sheet
+                                (ITT Sub Clause 55.1) and in the form specified
+                                in the Tender Data Sheet (ITT Sub Clause 57.1)
+                                valid for a period of twenty-eight (28) days
+                                beyond the date of issue of the Completion
+                                Certificate of the Works;<br /><br />(d) we have
+                                examined and have no reservations to the Tender
+                                Document including Addendum issued in accordance
+                                with the Instructions to Tenderers (ITT Clause
+                                9);<br /><br />(e) we, for any part of the
+                                contract resulting from this Tender process,
+                                have nationals from Bangladesh only, in
+                                accordance with ITT Sub Clause 5.1;<br /><br />(f)
+                                we are submitting this Tender as a sole Tenderer
+                                in accordance with ITT Sub Clause 17.1<br /><br />(g)
+                                we declare that we are not associated, nor have
+                                been associated in the past, directly or
+                                indirectly, with a consultant or any other
+                                entity that has prepared the design,
+                                specifications and other documents in accordance
+                                with ITT Sub Clause 5.5;<br /><br />(h) we have
+                                not been declared ineligible by the Government
+                                of Bangladesh on charges of engaging in corrupt,
+                                fraudulent, collusive, coercive or obstructive
+                                practices in accordance with ITT Sub Clause
+                                5.6;<br /><br />(i) furthermore, we are aware of
+                                ITT Clause 4 concerning such practices and
+                                pledge not to indulge in such practices in
+                                competing for or in executing the Contract;<br /><br />(j)
+                                we confirm that we are not currently suspended
+                                or debarred in connection with ITT Clause 5.7,
+                                <br /><br />(k) we are not participating as
+                                Tenderer in more than one Tender in this
+                                Tendering process. We understand that your
+                                written Notification of Award shall constitute
+                                the acceptance of our Tender and shall become a
+                                binding Contract between us, until a formal
+                                Contract is prepared and executed;<br /><br />(l)
+                                we confirm that we do not have a record of
+                                insolvency, receivership, bankrupt or being
+                                wound up, our business activities were not been
+                                suspended, and it was not been the subject of
+                                legal proceedings in accordance with ITT Sub
+                                Clause 5.8;<br /><br />(m) we confirm that we
+                                have fulfilled our obligations to pay taxes and
+                                social security contributions applicable under
+                                the relevant national laws and regulations of
+                                Bangladesh in accordance with ITT Sub Clause
+                                5.4; <br /><br />(n) we understand that you
+                                reserve the right to reject all the Tenders or
+                                annul the Tender proceedings, without incurring
+                                any liability to Tenderer, in accordance with
+                                ITT Clause 50.<br /><br />(o) The total price of
+                                our Tender is mentioned in the Grand summary as
+                                auto-generated by the e-GP system.
+                              </label>
+                              <script>
+                                lbl_ids[lbl_countid] = "lbl@2982610_1_1";
+                                lbl_countid++;
+                              </script>
+
+                              <script>
+                                arrStaticColIds[0].push("1");
+                              </script>
+                            </td>
+
+                            <td id="td2982610_1_1" align="center">
+                              <input
+                                type="hidden"
+                                name="row_DataType2982610_1_2"
+                                id="row_DataType2982610_1_2"
+                                value="10"
+                              />
+                              <input
+                                type="hidden"
+                                name="row_FillBy2982610_1_2"
+                                id="row_FillBy2982610_1_2"
+                                value="2"
+                              />
+
+                              <script>
+                                arrCellData[0][1][2] = "";
+                                arrCompType[0][1][2] = "";
+                              </script>
+
+                              <input
+                                type="text"
+                                name="row2982610_1_2"
+                                id="row2982610_1_2"
+                                style="display: none"
+                                class="formTxtBox_2"
+                              />
+
+                              <select
+                                id="idcombodetail2982610_1_2"
+                                name="namecombodetail2982610_1_2"
+                                class="formSelect_1"
+                                onchange="changeTextVal(this, '2982610')"
+                              >
+                                <option value="I Agree" selected="selected">
+                                  I Agree
+                                </option>
+                              </select>
+                              <script language="javascript" defer="">
+                                //combo_val.push("idcombodetail2982610_1_2");
+                                //combo_val_tableid.push("2982610");
+                                changeTextVal(
+                                  document.getElementById(
+                                    "idcombodetail2982610_1_2",
+                                  ),
+                                  "2982610",
+                                );
+                              </script>
+
+                              <script>
+                                arrCompType[0][1][2] = "TEXT";
+
+                                arrDataTypesforCell[0][1][2] = "10";
+                                /* dipal: for bug id:5680*/
+                                if (arrColIds[0].length != parseInt("2") + 1) {
+                                  arrColIds[0].push("2");
+                                }
+                                /* */
+                              </script>
+                            </td>
+                          </tr>
+                        </tbody>
+                        <tbody>
+                          <tr>
+                            <td colspan="2" style="display: none">
+                              <label class="formBtn_1" id="lblDeleteTable">
+                                <input
+                                  type="button"
+                                  name="btnDel2982610"
+                                  id="bttnDelnull"
+                                  value="Delete Record"
+                                  onclick="
+                                    DelTable(this.form, 2982610, this, '0')
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_1" id="lblAddTable">
+                                <input
+                                  type="button"
+                                  name="btn2982610"
+                                  id="bttnnull"
+                                  value="Add Record"
+                                  onclick="
+                                    AddBidTable(this.form, 2982610, this)
+                                  "
+                                />
+                              </label>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <input
+                        type="hidden"
+                        value="2982610"
+                        id="hdnTblNum"
+                        name="hdnTblNum"
+                      />
+                    </div>
+                    <script type="text/javascript">
+                      var headSel_Obj =
+                        document.getElementById("headTabTender");
+                      if (headSel_Obj != null) {
+                        headSel_Obj.setAttribute("class", "selected");
+                      }
+                    </script>
+
+                    <table width="100%" cellspacing="10" class="tableList_1">
+                      <tbody>
+                        <tr>
+                          <td width="100%" class="ff" colspan="3"></td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <script>
+                      var totalInWordAt = -1;
+                      try {
+                        totalInWordAt = TotalWordColId;
+                        if (totalInWordAt < 0) {
+                          totalInWordAt = -1;
+                        }
+                      } catch (err) {
+                        totalInWordAt = -1;
+                      }
+                    </script>
+
+                    <script>
+                      if (arrStaticColIds[0].length > 0) {
+                        for (var j = 0; j < arr.length; j++) {
+                          LoopCounter++;
+                        }
+                      }
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <script>
+                      breakFormulas(arrDataTypesforCell);
+                      checkForFunctions();
+                    </script>
+
+                    <table
+                      width="100%"
+                      cellspacing="0"
+                      cellpadding="0"
+                      class="formStyle_1 t_space"
+                    >
+                      <tbody>
+                        <tr style="color: red">
+                          <td>&nbsp;</td>
+
+                          <td align="left">
+                            <span id="msgId"
+                              >Please click on 'Sign' button to sign the
+                              form</span
+                            >
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>&nbsp;</td>
+                          <td align="left" width="90%">
+                            <div
+                              class="btnContainer t_space"
+                              style="width: 90%"
+                            >
+                              <label class="bidFormBtn_1" id="lblSign">
+                                <input
+                                  type="button"
+                                  name="sign"
+                                  id="sign"
+                                  value="Sign"
+                                  onclick="return SignNVerify();"
+                                />
+                              </label>
+                              <label class="bidFormBtn_1" id="lblSignWithPk">
+                                <input
+                                  type="button"
+                                  name="signWithPk"
+                                  id="signWithPk"
+                                  value="Sign with PKI"
+                                  onclick="
+                                    alert(
+                                      'This functionality is under Development',
+                                      'Bid Submission',
+                                    )
+                                  "
+                                />
+                              </label>
+                              <label class="formBtn_disabled" id="lblEncrypt">
+                                <input
+                                  disabled="true"
+                                  type="button"
+                                  name="encrypt"
+                                  id="encrypt"
+                                  value="Encrypt"
+                                  onclick="return encryptData(1);"
+                                />
+                              </label>
+                              <label class="formBtn_disabled" id="lblSave">
+                                <input
+                                  disabled="true"
+                                  type="submit"
+                                  name="save"
+                                  id="save"
+                                  value="Save"
+                                  onclick="return chkValidate(this);"
+                                />
+                              </label>
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colspan="2">&nbsp;</td>
+                        </tr>
+                        <tr>
+                          <td width="10%" class="ff">
+                            e-Signature / Hash of Document :
+                          </td>
+                          <td align="left" width="90%">
+                            <textarea
+                              name="signedData"
+                              cols="90"
+                              readonly="readOnly"
+                              id="signedData"
+                              width="100%"
+                              class="formTxtBox_1"
+                            ></textarea>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</form>
