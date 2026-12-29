@@ -38,9 +38,9 @@ Reference library for the e-GP LTM forms used by Tenddoo. Each entry includes th
 
 The form provides **Decrypt** and **Sign with PKI** controls. Clicking **Decrypt** opens the same Verify Password dialog above. After the password is verified successfully, the form is decrypted and the **Encrypt and Save** button becomes enabled.
 
-## Shared form workflow
+## Common encryption and decryption process
 
-All LTM forms follow the same workflow.
+The following filling, review, encryption, and decryption steps are common to **every LTM form** listed above. They are not specific to a single form.
 
 ## Filling the form
 
