@@ -245,6 +245,24 @@ function createPassiveFooterButton(label) {
   return button;
 }
 
+function createFooterNumberInput(id, placeholder) {
+  const input = document.createElement("input");
+  input.id = id;
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.min = "0";
+  input.placeholder = placeholder;
+  input.title = placeholder;
+  input.setAttribute("aria-label", placeholder);
+  input.className = "footer-input";
+  if (input.style) {
+    input.style.width = "56px";
+    input.style.minWidth = "56px";
+    input.style.maxWidth = "56px";
+  }
+  return input;
+}
+
 function createActionButton(label, action) {
   const button = document.createElement("button");
   button.type = "button";
@@ -463,6 +481,8 @@ function addFooterMenu() {
     createFooterDivider(),
     createPW2B3Button(),
     createFooterDivider(),
+    createFooterNumberInput("tenddoo-activities-tender-id", "Tender ID"),
+    createFooterNumberInput("tenddoo-activities-form-id", "Form ID"),
     createPassiveFooterButton("Activities"),
     createFooterDivider(),
     createPassiveFooterButton("BOQ"),
@@ -490,6 +510,7 @@ window.TenddooFooterActions = {
       "tenddoo-tenderers_quoted_price",
       "inply-pw2b1-pending",
       "inply-pw2b1-reencrypt-pending",
+      "inply-activities-reencrypt-pending",
     ];
     sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
     await chrome.storage.local.remove([

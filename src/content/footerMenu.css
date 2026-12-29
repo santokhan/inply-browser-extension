@@ -75,8 +75,43 @@
   opacity: 0.65;
 }
 
+#tenddoo-footer-menu .footer-input {
+  all: unset;
+  display: block;
+  width: 56px;
+  min-width: 56px;
+  max-width: 56px;
+  flex: 0 0 56px;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 1px solid #9ab77d;
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: #f8fbf5;
+  color: #222;
+  font: 13px Arial, sans-serif;
+}
+
+#tenddoo-footer-menu .footer-input::placeholder {
+  color: #66735d;
+  opacity: 1;
+}
+
+#tenddoo-footer-menu .footer-input:focus {
+  outline: 2px solid #8cb553;
+  outline-offset: 1px;
+}
+
 @media (max-width: 420px) {
   #tenddoo-footer-menu button {
+    font-size: 8px;
+  }
+
+  #tenddoo-footer-menu .footer-input {
+    width: 56px;
+    min-width: 56px;
+    max-width: 56px;
+    flex-basis: 56px;
     font-size: 8px;
   }
 
