@@ -419,7 +419,7 @@ test("Activity Form accepts singular and plural page titles for filling, editing
     assert.equal(fill("activities_form").ok, true);
     assert.deepEqual(
       fields.map((field) => field.value),
-      ["5", "50"],
+      ["5", "20"],
     );
     assert.equal(
       edit("activities_form", "activity", "activity_duration_days", "60").ok,
@@ -445,7 +445,7 @@ test("Activity Form repeats saved values across variable numbers of activity fie
     assert.deepEqual(
       fields.map((field) => field.value),
       Array.from({ length: count }, (_, index) =>
-        index % 2 === 0 ? "5" : "50",
+        index % 2 === 0 ? "5" : "20",
       ),
     );
     assert.equal(
@@ -460,7 +460,7 @@ test("Activity Form repeats saved values across variable numbers of activity fie
     assert.deepEqual(
       fields.map((field) => field.value),
       Array.from({ length: count }, (_, index) =>
-        index % 2 === 0 ? "10" : "50",
+        index % 2 === 0 ? "10" : "20",
       ),
     );
     assert.equal(

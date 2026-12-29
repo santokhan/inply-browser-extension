@@ -6,6 +6,11 @@
   }
 
   function runActivities() {
+    const startDays = document.getElementById("tenddoo-activities-start-days")?.value;
+    const durationDays = document.getElementById("tenddoo-activities-duration-days")?.value;
+    const activityValues = window.TenddooFooterActions.forms.activities_form.values.activity;
+    if (startDays !== "") activityValues.duration_of_activity_start_days = startDays;
+    if (durationDays !== "") activityValues.activity_duration_days = durationDays;
     window.sessionStorage?.setItem(PENDING_REENCRYPT_KEY, "1");
     return window.TenddooFooterActions.runActivities()();
   }

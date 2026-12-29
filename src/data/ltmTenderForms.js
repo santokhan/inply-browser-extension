@@ -40,7 +40,7 @@ export const ltmTenderForms = {
       values: {
         activity: {
           duration_of_activity_start_days: "5",
-          activity_duration_days: "50",
+          activity_duration_days: "20",
         },
       },
     },

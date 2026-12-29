@@ -34,7 +34,7 @@ const LTM_FORMS = {
     values: {
       activity: {
         duration_of_activity_start_days: "5",
-        activity_duration_days: "50",
+        activity_duration_days: "20",
       },
     },
   },
@@ -245,13 +245,14 @@ function createPassiveFooterButton(label) {
   return button;
 }
 
-function createFooterNumberInput(id, placeholder) {
+function createFooterNumberInput(id, placeholder, defaultValue = "") {
   const input = document.createElement("input");
   input.id = id;
   input.type = "number";
   input.inputMode = "numeric";
   input.min = "0";
   input.placeholder = placeholder;
+  input.value = defaultValue;
   input.title = placeholder;
   input.setAttribute("aria-label", placeholder);
   input.className = "footer-input";
@@ -346,23 +347,20 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
 }
 
 function fillActivitiesForm(form) {
-  const selectors = [
-    "td:nth-of-type(6) > input:nth-of-type(3)",
-    "td:nth-of-type(7) > input:nth-of-type(3)",
-  ];
-  const fields = selectors.map((selector) => document.querySelector(selector));
+  const fields = [...document.querySelectorAll('input[placeholder="Number of Days"]')]
+    .filter((field) => !field.disabled && !field.readOnly);
   const values = Object.values(form.values?.activity || {});
 
-  if (fields.some((field) => !field)) {
+  if (!fields.length || values.length < 2) {
     return {
       ok: false,
       message:
-        "The two native Activities controls were not found. Open the Activities form and try again.",
+        "The Activities duration controls were not found. Open the Activities form and try again.",
     };
   }
 
   fields.forEach((field, index) => {
-    const value = String(values[index] ?? "");
+    const value = String(values[index % values.length] ?? "");
     const setter = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       "value",
@@ -481,8 +479,8 @@ function addFooterMenu() {
     createFooterDivider(),
     createPW2B3Button(),
     createFooterDivider(),
-    createFooterNumberInput("tenddoo-activities-tender-id", "Tender ID"),
-    createFooterNumberInput("tenddoo-activities-form-id", "Form ID"),
+    createFooterNumberInput("tenddoo-activities-start-days", "Start days", "5"),
+    createFooterNumberInput("tenddoo-activities-duration-days", "Duration", "20"),
     createPassiveFooterButton("Activities"),
     createFooterDivider(),
     createPassiveFooterButton("BOQ"),
@@ -511,6 +509,9 @@ window.TenddooFooterActions = {
       "inply-pw2b1-pending",
       "inply-pw2b1-reencrypt-pending",
       "inply-activities-reencrypt-pending",
+      "inply-boq-queue",
+      "inply-boq-current",
+      "inply-boq-reencrypt-pending",
     ];
     sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
     await chrome.storage.local.remove([
