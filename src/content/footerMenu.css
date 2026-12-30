@@ -169,6 +169,10 @@
   transition: all 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
+#tenddoo-footer-menu button[hidden] {
+  display: none;
+}
+
 #tenddoo-footer-menu button:hover {
   border-color: #527e2c;
   background-image: linear-gradient(to top, #6d9c47, #9dce74);

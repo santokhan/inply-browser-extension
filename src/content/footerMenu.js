@@ -89,12 +89,16 @@ const LTM_FORMS = {
 };
 
 function createFillLTMButton() {
-  return createActionButton("Fill LTM", async () => {
+  const button = createActionButton("🤖 Fill LTM", async () => {
     const path = window.location.pathname;
     if (isTenderPreparationPage(path)) {
       const fill = await waitForNextLtmFillLink();
       if (!fill)
         throw new Error("No LTM Fill link was found on Tender Preparation.");
+      setLtmAutomationActive(true);
+      if (isBoqFillLink(fill)) return startBoqFromLtmQueue();
+      if (isActivitiesFillLink(fill)) return startActivitiesFromLtmQueue();
+      if (isLessFillLink(fill)) return startLessFromLtmQueue();
       window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
       fill.target = "_self";
       fill.click();
@@ -102,19 +106,83 @@ function createFillLTMButton() {
     }
     const form = detectCurrentLtmForm();
     if (!form) throw new Error("Open Tender Preparation or an LTM form first.");
+    setLtmAutomationActive(true);
     if (form.formKey === "e_tender_submission_letter") {
-      window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
-      const button = [
-        ...document.querySelectorAll("#tenddoo-footer-menu button"),
-      ].find((item) =>
-        /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
-      );
-      if (!button) throw new Error("PW2B-1 control was not found.");
-      button.click();
-      return { ok: true, message: "Started PW2B-1." };
+      return startPw2b1FromLtmQueue();
     }
     return fillSignEncryptSave(form);
   });
+  button.setAttribute("data-ltm-fill-control", "true");
+  button.hidden = window.sessionStorage?.getItem("tenddoo-fill-ltm") === "1";
+  return button;
+}
+
+function setLtmAutomationActive(active) {
+  if (active) window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
+  else window.sessionStorage?.removeItem("tenddoo-fill-ltm");
+
+  const fillButton = document.querySelector('[data-ltm-fill-control="true"]');
+  const stopButton = document.querySelector('[data-ltm-stop-control="true"]');
+  if (fillButton) fillButton.hidden = Boolean(active);
+  if (stopButton) stopButton.hidden = !active;
+}
+
+function createStopAutomationButton() {
+  const button = createPassiveFooterButton("Stop Automation");
+  button.setAttribute("data-ltm-stop-control", "true");
+  button.hidden = window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1";
+  return button;
+}
+
+function isBoqFillLink(link) {
+  return /boq|priced\s+bill|bill\s+of\s+quantit|foundation\s+part|ground\s+floor|1st\s+floor|roof\s+chilacotha|tubewell/i.test(
+    link?.closest("tr")?.textContent || "",
+  );
+}
+
+function isActivitiesFillLink(link) {
+  return /activit/i.test(link?.closest("tr")?.textContent || "");
+}
+
+function isLessFillLink(link) {
+  return /quoted\s+price|less\s*-?\s*5/i.test(link?.closest("tr")?.textContent || "");
+}
+
+function startBoqFromLtmQueue() {
+  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
+    (item) => /^boq$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("BOQ control was not found.");
+  button.click();
+  return { ok: true, message: "Started BOQ in the LTM queue." };
+}
+
+function startActivitiesFromLtmQueue() {
+  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
+    (item) => /^activities$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("Activities control was not found.");
+  button.click();
+  return { ok: true, message: "Started Activities in the LTM queue." };
+}
+
+function startLessFromLtmQueue() {
+  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
+    (item) => /^less-5$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("Less-5 control was not found.");
+  button.click();
+  return { ok: true, message: "Started Less-5 in the LTM queue." };
+}
+
+function startPw2b1FromLtmQueue() {
+  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
+    (item) => /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("PW2B-1 control was not found.");
+  // Reuse PW2B-1's fill, sign, verify, encrypt, and save handler.
+  button.click();
+  return { ok: true, message: "Started PW2B-1 in the LTM queue." };
 }
 
 function findNextLtmFillLink() {
@@ -144,6 +212,43 @@ function waitForNextLtmFillLink(timeout = 10000) {
     };
     check();
   });
+}
+
+async function waitForPendingReEncrypt(timeout = 120000) {
+  // ReEncrypt is started by the form-specific content script after Save
+  // returns to Tender Preparation. Give that script a chance to queue the
+  // navigation before Fill LTM decides to open the next form.
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+  const deadline = Date.now() + timeout;
+  let sawPendingNavigation = false;
+
+  while (Date.now() < deadline) {
+    let pending;
+    try {
+      pending = (await chrome.storage.local.get("pendingDecryptNavigation"))
+        ?.pendingDecryptNavigation;
+    } catch (error) {
+      console.warn("[Footer menu] Could not inspect ReEncrypt state:", error);
+      return;
+    }
+
+    if (pending) sawPendingNavigation = true;
+    if (sawPendingNavigation && !pending) return;
+    await new Promise((resolve) => window.setTimeout(resolve, 250));
+  }
+
+  throw new Error("ReEncrypt did not finish before the next LTM form started.");
+}
+
+async function runQueuedLtmReEncrypt() {
+  if (window.sessionStorage?.getItem("inply-ltm-reencrypt-pending") !== "1") return;
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+  if (!window.TenddooReEncrypt?.queueFromPreparation) {
+    throw new Error("ReEncrypt is not ready yet.");
+  }
+  await window.TenddooReEncrypt.queueFromPreparation();
+  window.sessionStorage.removeItem("inply-ltm-reencrypt-pending");
+  await waitForPendingReEncrypt();
 }
 
 function detectCurrentLtmForm() {
@@ -365,6 +470,39 @@ function findPreparationFormLink(formKey) {
 }
 
 async function fillSignEncryptSave({ formKey, form, pendingKey }) {
+  let automationForm = form;
+  if (formKey === "tenderer_information") {
+    const stored = await chrome.storage.local.get([
+      "tenddooLtmFormValues",
+      "activeExtensionCustomer",
+    ]);
+    const savedValues = stored?.tenddooLtmFormValues?.[formKey] || {};
+    const values = { ...form.values, ...savedValues };
+    for (const section of Object.keys(form.values || {})) {
+      values[section] = {
+        ...(form.values[section] || {}),
+        ...(savedValues[section] || {}),
+      };
+    }
+    const customer = stored?.activeExtensionCustomer || {};
+    const details = { ...(values.tenderer_details || {}) };
+    if (!String(details.tenderers_legal_title || "").trim() && customer.businessName) {
+      details.tenderers_legal_title = customer.businessName;
+    }
+    if (!String(details.tenderers_registered_address || "").trim() && customer.registeredAddress) {
+      details.tenderers_registered_address = customer.registeredAddress;
+    }
+    values.tenderer_details = details;
+    automationForm = { ...form, values };
+  }
+  if (formKey === "tenderers_quoted_price") {
+    // Less-5 resumes through the shared LTM form path after navigation. Keep
+    // its ReEncrypt marker here as well as in the Less-5 button handler.
+    window.sessionStorage?.setItem("inply-less-reencrypt-pending", "1");
+  }
+  if (formKey === "tenderer_information") {
+    window.sessionStorage?.setItem("inply-ltm-reencrypt-pending", "1");
+  }
   console.info("[BOQ] Fill/sign/encrypt/save started", {
     formKey,
     page: window.location.href,
@@ -374,32 +512,32 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
       ? fillActivitiesForm(form)
       : await window.InplyContentRouter?.invoke("fillLtmForm", {
           formKey,
-          form,
+          form: automationForm,
         });
   if (!filled?.ok)
-    throw new Error(filled?.message || `Could not fill ${form.name}.`);
+    throw new Error(filled?.message || `Could not fill ${automationForm.name}.`);
   console.info("[BOQ] Fill completed", filled);
 
   const signed = await window.InplyContentRouter?.invoke("signAndVerify");
   if (!signed?.ok || !signed.verified) {
-    throw new Error(signed?.message || `Could not sign ${form.name}.`);
+      throw new Error(signed?.message || `Could not sign ${automationForm.name}.`);
   }
   console.info("[BOQ] Sign completed", signed);
 
   const encrypted = await window.InplyContentRouter?.invoke("onlyEncrypt");
   if (!encrypted?.ok)
-    throw new Error(encrypted?.message || `Could not encrypt ${form.name}.`);
+    throw new Error(encrypted?.message || `Could not encrypt ${automationForm.name}.`);
   console.info("[BOQ] Encryption completed", encrypted);
   await new Promise((resolve) => window.setTimeout(resolve, 500));
 
   if (pendingKey) window.sessionStorage?.removeItem(pendingKey);
   const saved = await window.InplyContentRouter?.invoke("save");
   if (!saved?.ok)
-    throw new Error(saved?.message || `Could not save ${form.name}.`);
+    throw new Error(saved?.message || `Could not save ${automationForm.name}.`);
   console.info("[BOQ] Save completed", saved);
   return {
     ok: true,
-    message: `${form.name} filled, signed, encrypted, and saved.`,
+    message: `${automationForm.name} filled, signed, encrypted, and saved.`,
   };
 }
 
@@ -435,30 +573,47 @@ function fillActivitiesForm(form) {
 function resumeFillLtm() {
   if (window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1") return;
   if (isTenderPreparationPage()) {
-    void waitForNextLtmFillLink().then((fill) => {
+    if (window.sessionStorage?.getItem("inply-boq-fill-ltm") === "1") return;
+    void runQueuedLtmReEncrypt().then(() => waitForPendingReEncrypt()).then(() => waitForNextLtmFillLink()).then((fill) => {
       if (!fill) {
-        window.sessionStorage?.removeItem("tenddoo-fill-ltm");
+        setLtmAutomationActive(false);
+        return;
+      }
+      if (isBoqFillLink(fill)) {
+        startBoqFromLtmQueue();
+        return;
+      }
+      if (isActivitiesFillLink(fill)) {
+        startActivitiesFromLtmQueue();
+        return;
+      }
+      if (isLessFillLink(fill)) {
+        startLessFromLtmQueue();
         return;
       }
       fill.target = "_self";
       fill.click();
+    }).catch((error) => {
+      setLtmAutomationActive(false);
+      console.error("[Footer menu] Fill LTM ReEncrypt failed:", error);
+      window.alert(error?.message || "Fill LTM ReEncrypt failed.");
     });
     return;
   }
   const form = detectCurrentLtmForm();
   if (!form) return;
   if (form.formKey === "e_tender_submission_letter") {
-    const button = [
-      ...document.querySelectorAll("#tenddoo-footer-menu button"),
-    ].find((item) =>
-      /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
-    );
-    if (!button) return;
-    button.click();
+    try {
+      startPw2b1FromLtmQueue();
+    } catch (error) {
+      setLtmAutomationActive(false);
+      console.error("[Footer menu] Could not resume PW2B-1 in Fill LTM:", error);
+      window.alert(error?.message || "PW2B-1 control was not found.");
+    }
     return;
   }
   void fillSignEncryptSave(form).catch((error) => {
-    window.sessionStorage?.removeItem("tenddoo-fill-ltm");
+    setLtmAutomationActive(false);
     console.error("[Footer menu] Fill LTM failed:", error);
     window.alert(error?.message || "Fill LTM failed.");
   });
@@ -714,7 +869,7 @@ function addFooterMenu() {
     createMapButton(),
     createFooterDivider(),
     createFillLTMButton(),
-    createPassiveFooterButton("Stop Automation"),
+    createStopAutomationButton(),
   );
 
   menuHost.append(nav);
@@ -736,9 +891,12 @@ window.TenddooFooterActions = {
       "inply-activities-reencrypt-pending",
       "inply-boq-queue",
       "inply-boq-current",
+      "inply-boq-fill-ltm",
       "inply-boq-reencrypt-pending",
+      "inply-ltm-reencrypt-pending",
     ];
     sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
+    setLtmAutomationActive(false);
     if (window.name?.startsWith("tenddoo-boq-state:")) window.name = "";
     await chrome.storage.local.remove([
       "pendingDecryptNavigation",
@@ -767,6 +925,7 @@ window.TenddooFooterActions = {
       return fillSignEncryptSave({ formKey, form, pendingKey });
     };
   },
+  resumeFillLtm,
   runActivities() {
     return async () => {
       if (isTenderPreparationPage()) {

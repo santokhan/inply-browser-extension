@@ -2,6 +2,7 @@
   const QUEUE_KEY = "inply-boq-queue";
   const CURRENT_KEY = "inply-boq-current";
   const PENDING_REENCRYPT_KEY = "inply-boq-reencrypt-pending";
+  const FILL_LTM_BOQ_KEY = "inply-boq-fill-ltm";
   const WINDOW_STATE_PREFIX = "tenddoo-boq-state:";
   const FORM_KEY = "priced_bill_of_quantities";
   const FORM_LABEL = "BOQ";
@@ -32,6 +33,20 @@
 
   function getState(key) {
     return readState()[key];
+  }
+
+  async function waitForReEncryptCompletion(timeout = 120000) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const deadline = Date.now() + timeout;
+    let sawPending = false;
+    while (Date.now() < deadline) {
+      const pending = (await chrome.storage.local.get("pendingDecryptNavigation"))
+        ?.pendingDecryptNavigation;
+      if (pending) sawPending = true;
+      if (sawPending && !pending) return;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error("BOQ ReEncrypt did not finish before the next form started.");
   }
 
   function isTenderPreparationPage() {
@@ -100,6 +115,8 @@
   }
 
   async function startBoqQueue() {
+    const fromLtmQueue = window.sessionStorage?.getItem("tenddoo-fill-ltm") === "1";
+    if (fromLtmQueue) window.sessionStorage.setItem(FILL_LTM_BOQ_KEY, "1");
     let queue = readQueue();
     if (!queue.length) {
       const links = findBoqLinks();
@@ -142,12 +159,21 @@
           }
           await window.TenddooReEncrypt.queueFromPreparation();
           setState(PENDING_REENCRYPT_KEY, undefined);
+          await waitForReEncryptCompletion();
         } catch (error) {
           console.error("[BOQ] ReEncrypt failed:", error);
           window.alert(error?.message || "ReEncrypt failed.");
         }
       }
-      // Wait for the user to click BOQ again before opening the next form.
+      if (window.sessionStorage?.getItem(FILL_LTM_BOQ_KEY) === "1") {
+        if (readQueue().length) {
+          openNextBoq();
+        } else {
+          window.sessionStorage.removeItem(FILL_LTM_BOQ_KEY);
+          window.TenddooFooterActions?.resumeFillLtm?.();
+        }
+      }
+      // Manual BOQ runs wait for the user to click BOQ again.
       return;
     }
 

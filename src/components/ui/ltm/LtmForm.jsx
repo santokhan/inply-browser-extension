@@ -94,6 +94,27 @@ export default function LtmForm() {
   const autosaveTimers = useRef(new Map());
   const [requestedFormKey, setRequestedFormKey] = useState(null);
 
+  // Content scripts cannot read Firestore directly. Keep the resolved form
+  // values in extension-local storage so Fill LTM uses the same values shown
+  // in this panel, including the active customer's tenderer details.
+  useEffect(() => {
+    if (!tenantUid) return;
+    const tenddooLtmFormValues = Object.fromEntries(
+      Object.entries(forms).map(([key, form]) => [key, form.values]),
+    );
+    chrome.storage.local.set({ tenddooLtmFormValues }).catch((error) => {
+      console.warn("Could not cache LTM values for Fill LTM:", error);
+    });
+  }, [
+    tenantUid,
+    savedForms,
+    customerDetails,
+    customerKey,
+    formCustomer?.businessName,
+    formCustomer?.registeredAddress,
+    formCustomer?.bankName,
+  ]);
+
   function highlightField(formKey, form, section, field, focused) {
     highlightQueue.current = highlightQueue.current.then(async () => {
       if (highlightedTab.current !== null) {
