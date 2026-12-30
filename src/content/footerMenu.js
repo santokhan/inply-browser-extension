@@ -253,8 +253,14 @@ function enableFooterDragging(menuHost, dragHandle) {
   const moveDrag = (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const rect = menuHost.getBoundingClientRect();
-    const left = Math.max(0, Math.min(window.innerWidth - rect.width, event.clientX - drag.offsetX));
-    const top = Math.max(0, Math.min(window.innerHeight - rect.height, event.clientY - drag.offsetY));
+    const left = Math.max(
+      0,
+      Math.min(window.innerWidth - rect.width, event.clientX - drag.offsetX),
+    );
+    const top = Math.max(
+      0,
+      Math.min(window.innerHeight - rect.height, event.clientY - drag.offsetY),
+    );
     menuHost.style.left = `${left}px`;
     menuHost.style.top = `${top}px`;
   };
@@ -359,6 +365,10 @@ function findPreparationFormLink(formKey) {
 }
 
 async function fillSignEncryptSave({ formKey, form, pendingKey }) {
+  console.info("[BOQ] Fill/sign/encrypt/save started", {
+    formKey,
+    page: window.location.href,
+  });
   const filled =
     formKey === "activities_form"
       ? fillActivitiesForm(form)
@@ -368,21 +378,25 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
         });
   if (!filled?.ok)
     throw new Error(filled?.message || `Could not fill ${form.name}.`);
+  console.info("[BOQ] Fill completed", filled);
 
   const signed = await window.InplyContentRouter?.invoke("signAndVerify");
   if (!signed?.ok || !signed.verified) {
     throw new Error(signed?.message || `Could not sign ${form.name}.`);
   }
+  console.info("[BOQ] Sign completed", signed);
 
   const encrypted = await window.InplyContentRouter?.invoke("onlyEncrypt");
   if (!encrypted?.ok)
     throw new Error(encrypted?.message || `Could not encrypt ${form.name}.`);
+  console.info("[BOQ] Encryption completed", encrypted);
   await new Promise((resolve) => window.setTimeout(resolve, 500));
 
   if (pendingKey) window.sessionStorage?.removeItem(pendingKey);
   const saved = await window.InplyContentRouter?.invoke("save");
   if (!saved?.ok)
     throw new Error(saved?.message || `Could not save ${form.name}.`);
+  console.info("[BOQ] Save completed", saved);
   return {
     ok: true,
     message: `${form.name} filled, signed, encrypted, and saved.`,
@@ -390,8 +404,9 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
 }
 
 function fillActivitiesForm(form) {
-  const fields = [...document.querySelectorAll('input[placeholder="Number of Days"]')]
-    .filter((field) => !field.disabled && !field.readOnly);
+  const fields = [
+    ...document.querySelectorAll('input[placeholder="Number of Days"]'),
+  ].filter((field) => !field.disabled && !field.readOnly);
   const values = Object.values(form.values?.activity || {});
 
   if (!fields.length || values.length < 2) {
@@ -477,6 +492,7 @@ function resumeAutomatedForm(formKey, pendingKey) {
 
 function runFooterAction(button, label, action) {
   if (button.disabled) return;
+  console.info(`[BOQ] Footer action started: ${label}`);
   button.disabled = true;
   button.textContent = `${label}...`;
   button.innerText = `${label}...`;
@@ -511,7 +527,8 @@ function cloneValues(values) {
 
 async function openLtmEditorDialog(formKey) {
   const form = LTM_FORMS[formKey];
-  if (!form?.values) throw new Error("This LTM form has no editable preset values.");
+  if (!form?.values)
+    throw new Error("This LTM form has no editable preset values.");
 
   document.getElementById("tenddoo-ltm-editor-dialog")?.remove();
   const stored = await chrome.storage.local.get([
@@ -525,16 +542,25 @@ async function openLtmEditorDialog(formKey) {
       ...savedValues,
     };
     for (const section of Object.keys(form.values)) {
-      form.values[section] = { ...form.values[section], ...(savedValues[section] || {}) };
+      form.values[section] = {
+        ...form.values[section],
+        ...(savedValues[section] || {}),
+      };
     }
   }
   const customer = stored?.activeExtensionCustomer || {};
   if (formKey === "tenderer_information") {
     const details = form.values.tenderer_details || {};
-    if (!String(details.tenderers_legal_title || "").trim() && customer.businessName) {
+    if (
+      !String(details.tenderers_legal_title || "").trim() &&
+      customer.businessName
+    ) {
       details.tenderers_legal_title = customer.businessName;
     }
-    if (!String(details.tenderers_registered_address || "").trim() && customer.registeredAddress) {
+    if (
+      !String(details.tenderers_registered_address || "").trim() &&
+      customer.registeredAddress
+    ) {
       details.tenderers_registered_address = customer.registeredAddress;
     }
     form.values.tenderer_details = details;
@@ -595,7 +621,10 @@ async function openLtmEditorDialog(formKey) {
         },
       });
       save.textContent = "Saved";
-      window.setTimeout(() => { save.disabled = false; save.textContent = "Save values"; }, 1000);
+      window.setTimeout(() => {
+        save.disabled = false;
+        save.textContent = "Save values";
+      }, 1000);
     } catch (error) {
       save.disabled = false;
       window.alert(error?.message || "Could not save LTM values.");
@@ -612,13 +641,21 @@ async function openLtmEditorDialog(formKey) {
 function enableDialogDragging(dialog, handle) {
   let drag = null;
   handle.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("button") || (event.button !== undefined && event.button !== 0)) return;
+    if (
+      event.target.closest("button") ||
+      (event.button !== undefined && event.button !== 0)
+    )
+      return;
     const rect = dialog.getBoundingClientRect();
     dialog.style.left = `${rect.left}px`;
     dialog.style.top = `${rect.top}px`;
     dialog.style.right = "auto";
     dialog.style.bottom = "auto";
-    drag = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
+    drag = {
+      id: event.pointerId,
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+    };
     handle.setPointerCapture?.(event.pointerId);
     event.preventDefault();
   });
@@ -663,16 +700,20 @@ function addFooterMenu() {
     createPW2B3Button(),
     createFooterDivider(),
     createFooterNumberInput("tenddoo-activities-start-days", "Start days", "5"),
-    createFooterNumberInput("tenddoo-activities-duration-days", "Duration", "20"),
+    createFooterNumberInput(
+      "tenddoo-activities-duration-days",
+      "Duration",
+      "20",
+    ),
     createPassiveFooterButton("Activities"),
     createFooterDivider(),
     createPassiveFooterButton("BOQ"),
     createPassiveFooterButton("Less-5"),
     createFooterDivider(),
+    createPassiveFooterButton("ReEncrypt"),
     createMapButton(),
     createFooterDivider(),
     createFillLTMButton(),
-    createPassiveFooterButton("ReEncrypt"),
     createPassiveFooterButton("Stop Automation"),
   );
 
@@ -698,6 +739,7 @@ window.TenddooFooterActions = {
       "inply-boq-reencrypt-pending",
     ];
     sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
+    if (window.name?.startsWith("tenddoo-boq-state:")) window.name = "";
     await chrome.storage.local.remove([
       "pendingDecryptNavigation",
       "pendingEncryptAndSave",

@@ -2,8 +2,37 @@
   const QUEUE_KEY = "inply-boq-queue";
   const CURRENT_KEY = "inply-boq-current";
   const PENDING_REENCRYPT_KEY = "inply-boq-reencrypt-pending";
+  const WINDOW_STATE_PREFIX = "tenddoo-boq-state:";
   const FORM_KEY = "priced_bill_of_quantities";
   const FORM_LABEL = "BOQ";
+
+  function readState() {
+    if (!window.name?.startsWith(WINDOW_STATE_PREFIX)) return {};
+    try {
+      const state = JSON.parse(window.name.slice(WINDOW_STATE_PREFIX.length));
+      return state && typeof state === "object" ? state : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(state) {
+    const keys = Object.keys(state).filter((key) => state[key] !== undefined);
+    window.name = keys.length
+      ? `${WINDOW_STATE_PREFIX}${JSON.stringify(state)}`
+      : "";
+  }
+
+  function setState(key, value) {
+    const state = readState();
+    if (value === undefined || value === null) delete state[key];
+    else state[key] = value;
+    writeState(state);
+  }
+
+  function getState(key) {
+    return readState()[key];
+  }
 
   function isTenderPreparationPage() {
     return /\/tenderer\/LotTendPrep\.jsp(?:;[^/?#]*)?$/i.test(window.location.pathname);
@@ -26,31 +55,36 @@
           ),
         );
     const seen = new Set();
-    return links.filter((link) => {
+    const result = links.filter((link) => {
       const href = link.href || link.getAttribute("href") || "";
       if (!href || seen.has(href)) return false;
       seen.add(href);
       return true;
     });
+    console.info("[BOQ] Fill links detected", {
+      fillLinks: fillLinks.length,
+      boqLinks: boqLinks.length,
+      selected: result.length,
+      hrefs: result.map((link) => link.href || link.getAttribute("href") || ""),
+    });
+    return result;
   }
 
   function readQueue() {
-    try {
-      const queue = JSON.parse(window.sessionStorage?.getItem(QUEUE_KEY) || "[]");
-      return Array.isArray(queue) ? queue.filter((href) => typeof href === "string" && href) : [];
-    } catch {
-      return [];
-    }
+    const queue = getState(QUEUE_KEY);
+    return Array.isArray(queue) ? queue.filter((href) => typeof href === "string" && href) : [];
   }
 
   function writeQueue(queue) {
-    if (queue.length) window.sessionStorage?.setItem(QUEUE_KEY, JSON.stringify(queue));
-    else window.sessionStorage?.removeItem(QUEUE_KEY);
+    setState(QUEUE_KEY, queue.length ? queue : undefined);
   }
 
   function openNextBoq() {
     const queue = readQueue();
-    if (!queue.length) return false;
+    if (!queue.length) {
+      console.info("[BOQ] Queue is empty");
+      return false;
+    }
 
     const nextHref = queue.shift();
     writeQueue(queue);
@@ -58,21 +92,35 @@
       (candidate.href || candidate.getAttribute("href") || "") === nextHref,
     );
     if (!link) throw new Error("The next BOQ Fill link was not found on Tender Preparation.");
-    window.sessionStorage?.setItem(CURRENT_KEY, "1");
+    console.info("[BOQ] Opening form", { href: nextHref, remaining: queue.length });
+    setState(CURRENT_KEY, true);
     link.target = "_self";
     link.click();
     return true;
   }
 
   async function startBoqQueue() {
-    const links = findBoqLinks();
-    if (!links.length) throw new Error("No BOQ Fill links were found on Tender Preparation.");
-    writeQueue(links.map((link) => link.href || link.getAttribute("href")));
+    let queue = readQueue();
+    if (!queue.length) {
+      const links = findBoqLinks();
+      if (!links.length) throw new Error("No BOQ Fill links were found on Tender Preparation.");
+      queue = links.map((link) => link.href || link.getAttribute("href"));
+      writeQueue(queue);
+      console.info("[BOQ] BOQ steps queued", { count: queue.length });
+    }
+
+    setState(PENDING_REENCRYPT_KEY, undefined);
     openNextBoq();
-    return { ok: true, message: `Started ${links.length} BOQ form${links.length === 1 ? "" : "s"}.` };
+    return {
+      ok: true,
+      message: queue.length > 1
+        ? `Started 1 BOQ form. ${queue.length - 1} remaining.`
+        : "Started 1 BOQ form.",
+    };
   }
 
   async function fillCurrentBoq() {
+    console.info("[BOQ] Filling current form", { url: window.location.href });
     return window.TenddooFooterActions.runForm(
       FORM_LABEL,
       FORM_KEY,
@@ -81,29 +129,36 @@
   }
 
   async function resumeBoqQueue() {
+    console.info("[BOQ] Resume check", {
+      preparationPage: isTenderPreparationPage(),
+      current: getState(CURRENT_KEY),
+      queueLength: readQueue().length,
+    });
     if (isTenderPreparationPage()) {
-      if (readQueue().length) {
-        openNextBoq();
-        return;
+      if (getState(PENDING_REENCRYPT_KEY)) {
+        try {
+          if (!window.TenddooReEncrypt?.queueFromPreparation) {
+            throw new Error("ReEncrypt is not ready yet.");
+          }
+          await window.TenddooReEncrypt.queueFromPreparation();
+          setState(PENDING_REENCRYPT_KEY, undefined);
+        } catch (error) {
+          console.error("[BOQ] ReEncrypt failed:", error);
+          window.alert(error?.message || "ReEncrypt failed.");
+        }
       }
-      if (window.sessionStorage?.getItem(PENDING_REENCRYPT_KEY) === "1") {
-        await window.TenddooReEncrypt.queueFromPreparation();
-        window.sessionStorage?.removeItem(PENDING_REENCRYPT_KEY);
-      }
+      // Wait for the user to click BOQ again before opening the next form.
       return;
     }
 
-    if (window.sessionStorage?.getItem(CURRENT_KEY) !== "1") return;
-    if (window.sessionStorage?.getItem("inply-boq-running") === "1") return;
-    window.sessionStorage?.setItem("inply-boq-running", "1");
+    if (!getState(CURRENT_KEY)) return;
     try {
       await fillCurrentBoq();
-      window.sessionStorage?.removeItem("inply-boq-running");
-      window.sessionStorage?.removeItem(CURRENT_KEY);
-      if (!readQueue().length) window.sessionStorage?.setItem(PENDING_REENCRYPT_KEY, "1");
+      console.info("[BOQ] Current form completed");
+      setState(CURRENT_KEY, undefined);
+      setState(PENDING_REENCRYPT_KEY, true);
     } catch (error) {
-      window.sessionStorage?.removeItem("inply-boq-running");
-      window.sessionStorage?.removeItem(CURRENT_KEY);
+      setState(CURRENT_KEY, undefined);
       console.error("[BOQ] Automation failed:", error);
       window.alert(error?.message || "BOQ automation failed.");
     }
@@ -112,6 +167,7 @@
   document.addEventListener("click", (event) => {
     const button = event.target.closest?.("#tenddoo-footer-menu button");
     if (!button || button.innerText?.trim().toLowerCase() !== "boq") return;
+    console.info("[BOQ] Footer button clicked");
     event.preventDefault();
     event.stopImmediatePropagation();
     window.TenddooFooterActions.run(button, FORM_LABEL, startBoqQueue);
