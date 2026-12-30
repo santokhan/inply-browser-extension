@@ -239,7 +239,7 @@ export function installPageParser() {
       // BOQ forms whose Fill page shows the work section as its heading.
       // Keep in sync with the priced_boq aliases in content/detectFormType.js.
       priced_bill_of_quantities: [
-        "Priced Bill of Quantities", "Foundation Part", "Ground Floor", "1st Floor",
+        "Priced Bill of Quantities", "Estimate by the Procuring Entity", "Foundation Part", "Ground Floor", "1st Floor",
         "Roof Chilacotha and OHWR", "Part -e Sanatary", "Electrical", "Tubewell", "Bed Room",
       ],
       tenderers_quoted_price: "Tenderer's Quoted Price",
@@ -250,10 +250,21 @@ export function installPageParser() {
   }
 
   function getLtmTargets(formKey) {
-    const fields = getCurrentParsedFields();
-    if (formKey !== "priced_bill_of_quantities") return fields;
+    if (formKey !== "priced_bill_of_quantities") return getCurrentParsedFields();
+
+    // BOQ is a simple rule: fill every enabled, visible select that offers
+    // "Yes". Do not depend on parsed table grouping because the BOQ page can
+    // contain selects outside the parser's common table ancestor.
     const normalize = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
-    return fields.filter((field) =>
+    const queriedSelects = typeof document.querySelectorAll === "function"
+      ? Array.from(document.querySelectorAll("select") || [])
+      : [];
+    const selectElements = queriedSelects.length && queriedSelects.every((field) => typeof field.closest === "function")
+      ? queriedSelects
+      : getCurrentParsedFields();
+    const targets = selectElements.filter((field) =>
+      (typeof field.closest !== "function" || isVisible(field)) &&
+      (typeof field.matches !== "function" || !field.matches(":disabled")) &&
       field instanceof HTMLSelectElement &&
       [...field.options].some((option) =>
         !option.disabled &&
@@ -261,6 +272,11 @@ export function installPageParser() {
         [option.value, option.label, option.textContent].some((value) => normalize(value) === "yes"),
       ),
     );
+    console.info("[BOQ] Visible Yes-capable selects", {
+      scanned: selectElements.length,
+      targets: targets.length,
+    });
+    return targets;
   }
 
   let highlightedLtmFields = [];
@@ -400,6 +416,7 @@ export function installPageParser() {
     const boq = formKey === "priced_bill_of_quantities";
     const activities = formKey === "activities_form";
     const targets = getLtmTargets(formKey);
+    if (boq) console.info("[BOQ] Fill request", { targets: targets.length, value: form.values?.select_fields?.all });
     const presetValues = Object.values(form.values ?? {}).flatMap((section) => Object.values(section));
     const values = boq
       ? targets.map(() => form.values?.select_fields?.all)

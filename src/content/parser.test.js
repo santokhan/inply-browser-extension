@@ -527,6 +527,14 @@ test("BOQ resolves Yes labels to actual option values for every select", () => {
   assert.ok(fields.every((field) => field.value === "Y"));
 });
 
+test("BOQ recognizes the Estimate by the Procuring Entity title", () => {
+  const { fields, fill } = page("Estimate by the Procuring Entity", 3, [
+    { value: "Y", label: "Yes" },
+  ]);
+  assert.equal(fill("priced_bill_of_quantities").ok, true);
+  assert.ok(fields.every((field) => field.value === "Y"));
+});
+
 test("BOQ fills Yes-capable selects and leaves other selects unchanged", () => {
   const { fields, fill } = page("Priced Bill of Quantities", 2, [
     { value: "Y", label: "Yes" },
