@@ -229,6 +229,49 @@ function createFooterDivider() {
   return divider;
 }
 
+function enableFooterDragging(menuHost, dragHandle) {
+  let drag = null;
+
+  const startDrag = (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const rect = menuHost.getBoundingClientRect();
+    menuHost.style.left = `${rect.left}px`;
+    menuHost.style.top = `${rect.top}px`;
+    menuHost.style.right = "auto";
+    menuHost.style.bottom = "auto";
+    menuHost.style.width = `${rect.width}px`;
+    drag = {
+      pointerId: event.pointerId,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+    };
+    dragHandle.setPointerCapture?.(event.pointerId);
+    dragHandle.classList.add("dragging");
+    event.preventDefault();
+  };
+
+  const moveDrag = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const rect = menuHost.getBoundingClientRect();
+    const left = Math.max(0, Math.min(window.innerWidth - rect.width, event.clientX - drag.offsetX));
+    const top = Math.max(0, Math.min(window.innerHeight - rect.height, event.clientY - drag.offsetY));
+    menuHost.style.left = `${left}px`;
+    menuHost.style.top = `${top}px`;
+  };
+
+  const endDrag = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    dragHandle.releasePointerCapture?.(event.pointerId);
+    dragHandle.classList.remove("dragging");
+    drag = null;
+  };
+
+  dragHandle.addEventListener("pointerdown", startDrag);
+  dragHandle.addEventListener("pointermove", moveDrag);
+  dragHandle.addEventListener("pointerup", endDrag);
+  dragHandle.addEventListener("pointercancel", endDrag);
+}
+
 function createPW2B1Button() {
   return createPassiveFooterButton("PW2B-1");
 }
@@ -462,6 +505,138 @@ function runFooterAction(button, label, action) {
     });
 }
 
+function cloneValues(values) {
+  return JSON.parse(JSON.stringify(values || {}));
+}
+
+async function openLtmEditorDialog(formKey) {
+  const form = LTM_FORMS[formKey];
+  if (!form?.values) throw new Error("This LTM form has no editable preset values.");
+
+  document.getElementById("tenddoo-ltm-editor-dialog")?.remove();
+  const stored = await chrome.storage.local.get([
+    "tenddooLtmFormValues",
+    "activeExtensionCustomer",
+  ]);
+  const savedValues = stored?.tenddooLtmFormValues?.[formKey];
+  if (savedValues) {
+    form.values = {
+      ...form.values,
+      ...savedValues,
+    };
+    for (const section of Object.keys(form.values)) {
+      form.values[section] = { ...form.values[section], ...(savedValues[section] || {}) };
+    }
+  }
+  const customer = stored?.activeExtensionCustomer || {};
+  if (formKey === "tenderer_information") {
+    const details = form.values.tenderer_details || {};
+    if (!String(details.tenderers_legal_title || "").trim() && customer.businessName) {
+      details.tenderers_legal_title = customer.businessName;
+    }
+    if (!String(details.tenderers_registered_address || "").trim() && customer.registeredAddress) {
+      details.tenderers_registered_address = customer.registeredAddress;
+    }
+    form.values.tenderer_details = details;
+  }
+
+  const dialog = document.createElement("section");
+  dialog.id = "tenddoo-ltm-editor-dialog";
+  dialog.className = "tenddoo-ltm-editor-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", form.name);
+
+  const header = document.createElement("div");
+  header.className = "tenddoo-ltm-editor-header";
+  const title = document.createElement("strong");
+  title.textContent = form.name;
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "×";
+  close.title = "Close";
+  close.addEventListener("click", () => dialog.remove());
+  header.append(title, close);
+
+  const body = document.createElement("div");
+  body.className = "tenddoo-ltm-editor-body";
+  for (const [sectionKey, fields] of Object.entries(form.values)) {
+    const section = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = sectionKey.replaceAll("_", " ");
+    section.append(legend);
+    for (const [fieldKey, value] of Object.entries(fields)) {
+      const label = document.createElement("label");
+      label.textContent = fieldKey.replaceAll("_", " ");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = String(value ?? "");
+      input.addEventListener("input", () => {
+        form.values[sectionKey][fieldKey] = input.value;
+      });
+      label.append(input);
+      section.append(label);
+    }
+    body.append(section);
+  }
+
+  const footer = document.createElement("div");
+  footer.className = "tenddoo-ltm-editor-footer";
+  const save = document.createElement("button");
+  save.type = "button";
+  save.textContent = "Save values";
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    try {
+      const current = await chrome.storage.local.get("tenddooLtmFormValues");
+      await chrome.storage.local.set({
+        tenddooLtmFormValues: {
+          ...(current?.tenddooLtmFormValues || {}),
+          [formKey]: cloneValues(form.values),
+        },
+      });
+      save.textContent = "Saved";
+      window.setTimeout(() => { save.disabled = false; save.textContent = "Save values"; }, 1000);
+    } catch (error) {
+      save.disabled = false;
+      window.alert(error?.message || "Could not save LTM values.");
+    }
+  });
+  footer.append(save);
+
+  dialog.append(header, body, footer);
+  document.documentElement.append(dialog);
+  enableDialogDragging(dialog, header);
+  return { ok: true, message: `${form.name} editor opened.` };
+}
+
+function enableDialogDragging(dialog, handle) {
+  let drag = null;
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button") || (event.button !== undefined && event.button !== 0)) return;
+    const rect = dialog.getBoundingClientRect();
+    dialog.style.left = `${rect.left}px`;
+    dialog.style.top = `${rect.top}px`;
+    dialog.style.right = "auto";
+    dialog.style.bottom = "auto";
+    drag = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
+    handle.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const rect = dialog.getBoundingClientRect();
+    dialog.style.left = `${Math.max(0, Math.min(innerWidth - rect.width, event.clientX - drag.x))}px`;
+    dialog.style.top = `${Math.max(0, Math.min(innerHeight - rect.height, event.clientY - drag.y))}px`;
+  });
+  const end = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    handle.releasePointerCapture?.(event.pointerId);
+    drag = null;
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+}
+
 // Footer menu
 function addFooterMenu() {
   const menuHost = document.createElement("div");
@@ -472,7 +647,15 @@ function addFooterMenu() {
   const nav = document.createElement("nav");
   nav.setAttribute("aria-label", "eProcure actions");
 
+  const dragHandle = document.createElement("span");
+  dragHandle.className = "footer-drag-handle";
+  dragHandle.textContent = "⠿";
+  dragHandle.title = "Drag toolbar";
+  dragHandle.setAttribute("role", "button");
+  dragHandle.setAttribute("aria-label", "Drag toolbar");
+
   nav.append(
+    dragHandle,
     createPW2B1Button(),
     createFooterDivider(),
     createPW2B2Button(),
@@ -495,6 +678,7 @@ function addFooterMenu() {
 
   menuHost.append(nav);
   document.documentElement.append(menuHost);
+  enableFooterDragging(menuHost, dragHandle);
 }
 
 window.TenddooFooterActions = {
@@ -522,28 +706,7 @@ window.TenddooFooterActions = {
     return { ok: true, message: "Automation stopped." };
   },
   openEditor(formKey) {
-    return new Promise((resolve, reject) => {
-      chrome.runtime.sendMessage(
-        { action: "openLtmFormEditor", formKey },
-        (response) => {
-          if (chrome.runtime.lastError) {
-            reject(
-              new Error(
-                `Could not open the LTM form editor: ${chrome.runtime.lastError.message}`,
-              ),
-            );
-          } else if (!response?.ok) {
-            reject(
-              new Error(
-                response?.message || "Could not open the LTM form editor.",
-              ),
-            );
-          } else {
-            resolve({ ok: true });
-          }
-        },
-      );
-    });
+    return openLtmEditorDialog(formKey);
   },
   runForm(label, formKey, form) {
     return async () => {

@@ -24,6 +24,16 @@
             "matches": [
                 "https://www.eprocure.gov.bd/*"
             ],
+            "js": [
+                "src/content/ltmPageBridge.js"
+            ],
+            "run_at": "document_idle",
+            "world": "MAIN"
+        },
+        {
+            "matches": [
+                "https://www.eprocure.gov.bd/*"
+            ],
             "css": [
                 "src/content/footerMenu.css"
             ],
@@ -35,6 +45,7 @@
                 "src/content/modalCloserEntry.js",
                 "src/content/customerProfileEntry.js",
                 "src/content/footerMenu.js",
+                "src/content/ltmFormPrefetch.js",
                 "src/content/reEncrypt.js",
                 "src/content/pw2b1.js",
                 "src/content/pw2b2.js",
