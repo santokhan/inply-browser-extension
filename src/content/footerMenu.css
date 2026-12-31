@@ -141,6 +141,59 @@
   cursor: pointer;
 }
 
+.tenddoo-ltm-fetch-test-dialog {
+  width: min(560px, calc(100vw - 24px));
+}
+
+.tenddoo-ltm-fetch-test-status {
+  margin: 0 0 10px;
+  color: #527e2c;
+  font-weight: 700;
+}
+
+.tenddoo-ltm-fetch-test-status[data-state="error"] {
+  color: #b42318;
+}
+
+.tenddoo-ltm-fetch-test-page {
+  display: block;
+  width: 100%;
+  height: min(60vh, 560px);
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.tenddoo-ltm-fetch-test-results {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.tenddoo-ltm-fetch-test-results li {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 10px;
+  padding: 7px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.tenddoo-ltm-fetch-test-results a {
+  color: #2563eb;
+  font-size: 11px;
+}
+
+.tenddoo-ltm-fetch-test-results span {
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.tenddoo-ltm-fetch-test-error {
+  border-color: #f1b7b2 !important;
+  background: #fff7f6;
+}
+
 #tenddoo-footer-menu .footer-divider {
   flex: 0 0 1px;
   height: 24px;

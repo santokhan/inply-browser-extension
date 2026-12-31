@@ -82,11 +82,11 @@ import { detectFormType } from "./detectFormType.js";
     };
   }
 
-  async function fetchAndParse(link) {
+  async function fetchAndParse(link, { force = false, includeHtml = false } = {}) {
     const href = new URL(link.getAttribute("href"), window.location.href).href;
     const result = { href, label: formLabel(link), formKey: null, form: null };
     try {
-      let html = formHtmlCache.get(href);
+      let html = force ? undefined : formHtmlCache.get(href);
       if (html === undefined) {
         const response = await fetch(href, { credentials: "include" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -102,10 +102,45 @@ import { detectFormType } from "./detectFormType.js";
       if (!form) throw new Error("Tender submit form was not found in the response.");
       result.formKey = detectFormType(form);
       result.form = summarizeForm(form);
+      if (includeHtml) result.html = html;
     } catch (error) {
       result.error = error?.message || "Could not fetch or parse the LTM form.";
     }
     return result;
+  }
+
+  async function createOneByOneFetcher() {
+    const page = parsePageUrl();
+    state.endpoint = page.endpoint;
+    state.tabId = page.tabId;
+    if (!isTenderPreparationTab()) {
+      throw new Error("Open Tender Preparation tab 4 before running the LTM fetch test.");
+    }
+
+    const links = await waitForFillLinks();
+    if (!links.length) throw new Error("No LTM Fill links were found on Tender Preparation.");
+
+    const results = [];
+    let index = 0;
+    state.status = "testing";
+    state.forms = [];
+    publishState();
+    return {
+      total: links.length,
+      async next() {
+        if (index >= links.length) return { done: true, index, total: links.length };
+        const result = await fetchAndParse(links[index], { force: true, includeHtml: true });
+        index += 1;
+        results.push(result);
+        state.forms = [...results];
+        publishState();
+        if (index === links.length) {
+          state.status = "ready";
+          publishState();
+        }
+        return { done: false, index, total: links.length, result };
+      },
+    };
   }
 
   async function prefetchForms() {
@@ -148,5 +183,6 @@ import { detectFormType } from "./detectFormType.js";
     });
     return state.promise;
   };
+  state.createOneByOneFetcher = createOneByOneFetcher;
   state.load();
 })();

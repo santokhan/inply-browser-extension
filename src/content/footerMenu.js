@@ -117,6 +117,112 @@ function createFillLTMButton() {
   return button;
 }
 
+function createLtmFetchTestButton() {
+  return createActionButton("Test Fetch LTM", async () => {
+    const createFetcher = window.TenddooLtmForms?.createOneByOneFetcher;
+    if (typeof createFetcher !== "function") {
+      throw new Error("LTM fetch test is not ready yet. Try again in a moment.");
+    }
+
+    const fetcher = await createFetcher();
+    const dialog = createLtmFetchTestDialog();
+    dialog._fetcher = fetcher;
+    try {
+      await advanceLtmFetchTest(dialog);
+      return { ok: true, message: "Opened the first LTM page in the fetch test." };
+    } catch (error) {
+      setLtmFetchTestStatus(dialog, error?.message || "LTM fetch test failed.", true);
+      throw error;
+    }
+  });
+}
+
+function createLtmFetchTestDialog() {
+  document.getElementById("tenddoo-ltm-fetch-test-dialog")?.remove();
+  const dialog = document.createElement("section");
+  dialog.id = "tenddoo-ltm-fetch-test-dialog";
+  dialog.className = "tenddoo-ltm-editor-dialog tenddoo-ltm-fetch-test-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", "LTM fetch test");
+
+  const header = document.createElement("div");
+  header.className = "tenddoo-ltm-editor-header";
+  const title = document.createElement("strong");
+  title.textContent = "LTM fetch test";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "×";
+  close.title = "Close";
+  close.addEventListener("click", () => dialog.remove());
+  header.append(title, close);
+
+  const body = document.createElement("div");
+  body.className = "tenddoo-ltm-editor-body";
+  const status = document.createElement("p");
+  status.className = "tenddoo-ltm-fetch-test-status";
+  status.textContent = "Ready to fetch the first fill link...";
+  const page = document.createElement("iframe");
+  page.className = "tenddoo-ltm-fetch-test-page";
+  page.title = "Fetched LTM page";
+  page.setAttribute("sandbox", "allow-forms");
+  const next = document.createElement("button");
+  next.type = "button";
+  next.textContent = "Next page";
+  next.addEventListener("click", async () => {
+    next.disabled = true;
+    try {
+      await advanceLtmFetchTest(dialog);
+    } catch (error) {
+      setLtmFetchTestStatus(dialog, error?.message || "Could not fetch the next page.", true);
+    } finally {
+      next.disabled = dialog._done;
+    }
+  });
+  body.append(status, page);
+  const footer = document.createElement("div");
+  footer.className = "tenddoo-ltm-editor-footer";
+  footer.append(next);
+  dialog.append(header, body, footer);
+  document.documentElement.append(dialog);
+  enableDialogDragging(dialog, header);
+  dialog._status = status;
+  dialog._page = page;
+  dialog._next = next;
+  return dialog;
+}
+
+function setLtmFetchTestStatus(dialog, message, isError = false) {
+  if (!dialog?._status) return;
+  dialog._status.textContent = message;
+  dialog._status.dataset.state = isError ? "error" : "ready";
+}
+
+async function advanceLtmFetchTest(dialog) {
+  if (!dialog?._fetcher || dialog._done) return;
+  setLtmFetchTestStatus(dialog, `Fetching page ${(dialog._fetcher.current || 0) + 1} of ${dialog._fetcher.total}...`);
+  const step = await dialog._fetcher.next();
+  if (step.done) {
+    dialog._done = true;
+    dialog._next.disabled = true;
+    setLtmFetchTestStatus(dialog, `Completed ${step.total} page${step.total === 1 ? "" : "s"}.`);
+    return;
+  }
+  dialog._fetcher.current = step.index;
+  const { result } = step;
+  if (result.html) dialog._page.srcdoc = result.html;
+  setLtmFetchTestStatus(
+    dialog,
+    result.error
+      ? `Page ${step.index} of ${step.total}: ${result.error}`
+      : `Page ${step.index} of ${step.total}: ${result.label || result.href}`,
+    Boolean(result.error),
+  );
+  if (step.index >= step.total) {
+    dialog._done = true;
+    dialog._next.disabled = true;
+  }
+}
+
 function setLtmAutomationActive(active) {
   if (active) window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
   else window.sessionStorage?.removeItem("tenddoo-fill-ltm");
@@ -869,6 +975,7 @@ function addFooterMenu() {
     createMapButton(),
     createFooterDivider(),
     createFillLTMButton(),
+    createLtmFetchTestButton(),
     createStopAutomationButton(),
   );
 
