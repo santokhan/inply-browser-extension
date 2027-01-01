@@ -15,11 +15,57 @@ function TestButton({ children, onClick, disabled }) {
   return <button type="button" className="secondary" onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
+// This function is serialized and executed in the active e-GP page. Keeping the
+// request here makes a relative endpoint resolve against the website, not the
+// extension sidebar's chrome-extension:// origin.
+async function postApiInPage(endpoint, payload, payloadType) {
+  const trimmedEndpoint = String(endpoint || "").trim();
+  if (!trimmedEndpoint || trimmedEndpoint.includes("://") || trimmedEndpoint.startsWith("//")) {
+    return { ok: false, message: "Enter a relative endpoint such as /api/example, not a full URL." };
+  }
+
+  const requestUrl = new URL(trimmedEndpoint.startsWith("/") ? trimmedEndpoint : `/${trimmedEndpoint}`, location.origin);
+  if (requestUrl.origin !== location.origin) {
+    return { ok: false, message: "The endpoint must stay on the current website." };
+  }
+
+  try {
+    const isJson = payloadType === "json";
+    const response = await fetch(requestUrl.href, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": isJson ? "application/json" : "application/x-www-form-urlencoded",
+        Accept: "application/json, text/plain, */*",
+      },
+      body: isJson ? JSON.stringify(payload) : payload,
+    });
+    const text = await response.text();
+    let data = text;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      // Keep non-JSON response bodies readable as plain text.
+    }
+    return {
+      ok: true,
+      status: response.status,
+      statusText: response.statusText,
+      response: data,
+    };
+  } catch (error) {
+    return { ok: false, message: error?.message || "The POST request failed." };
+  }
+}
+
 export default function TestActions() {
   const [running, setRunning] = useState("");
   const [result, setResult] = useState(null);
   const [tenderId, setTenderId] = useState("");
   const [filters, setFilters] = useState({ procurementNature: "", procurementType: "", procurementMethod: "" });
+  const [apiEndpoint, setApiEndpoint] = useState("");
+  const [apiPayloadType, setApiPayloadType] = useState("form");
+  const [apiPayload, setApiPayload] = useState("");
 
   async function runTest(name, action) {
     setRunning(name);
@@ -66,6 +112,53 @@ export default function TestActions() {
   return (
     <div className="space-y-2 p-3">
       <p className="text-xs text-gray-500">These controls run scripts on the active e-GP page. They do not call Firebase or save application data.</p>
+
+      <details open className="rounded-lg border border-gray-200 p-2">
+        <summary className="cursor-pointer text-sm font-semibold">POST API tester</summary>
+        <p className="mt-1 text-xs text-gray-500">Send a POST request to a relative endpoint on the active e-GP website. Example: <code>/api/example</code></p>
+        <div className="mt-2 space-y-2">
+          <label className="block text-xs font-medium text-gray-600">
+            API endpoint
+            <input
+              className="default mt-1"
+              value={apiEndpoint}
+              onChange={(event) => setApiEndpoint(event.target.value)}
+              placeholder="/api/example"
+              spellCheck="false"
+              autoComplete="off"
+            />
+          </label>
+          <label className="block text-xs font-medium text-gray-600">
+            Payload type
+            <select className="default mt-1" value={apiPayloadType} onChange={(event) => setApiPayloadType(event.target.value)}>
+              <option value="form">application/x-www-form-urlencoded</option>
+              <option value="json">application/json</option>
+            </select>
+          </label>
+          <label className="block text-xs font-medium text-gray-600">
+            {apiPayloadType === "json" ? "JSON payload" : "Form payload"}
+            <textarea
+              className="default mt-1 min-h-28 font-mono text-xs"
+              value={apiPayload}
+              onChange={(event) => setApiPayload(event.target.value)}
+              placeholder={apiPayloadType === "json" ? '{\n  "key": "value"\n}' : "key=value&another=value"}
+              spellCheck="false"
+            />
+          </label>
+          <TestButton disabled={disabled || !apiEndpoint.trim()} onClick={() => runTest("POST API request", async () => {
+            let payload = apiPayload;
+            if (apiPayloadType === "json") {
+              try {
+                payload = JSON.parse(apiPayload);
+              } catch {
+                throw new Error("Payload must be valid JSON.");
+              }
+            }
+            const tab = await getEgpTab();
+            return executePageScript(tab.id, postApiInPage, [apiEndpoint, apiPayloadType === "json" ? payload : apiPayload, apiPayloadType]);
+          })}>Send POST request</TestButton>
+        </div>
+      </details>
 
       <details open className="rounded-lg border border-gray-200 p-2">
         <summary className="cursor-pointer text-sm font-semibold">Notice gathering scripts</summary>
