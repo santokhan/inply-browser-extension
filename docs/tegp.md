@@ -39,3 +39,65 @@ The UI displays progress for each form:
 This status system is implemented in [quickfill_ui.js:64](E:/browser-extensions/tenddoo/tegp/quickfill_ui.js:64).
 
 If Quick-Fill is OFF, `./tegp` falls back to the older serial workflow where forms are opened one at a time. Quick-Fill is enabled by default, and it disables Fast Parallel LTM while active. The user must still review everything and submit the tender manually.
+
+## Fill LTM in 1 Click flow
+
+```mermaid
+flowchart TD
+    A[User clicks Fill LTM in 1 Click] --> B{Quick-Fill enabled?}
+
+    B -- No --> LEGACY[Open forms one by one]
+    LEGACY --> LEGACY_FILL[Fill visible form]
+    LEGACY_FILL --> LEGACY_SIGN[Sign]
+    LEGACY_SIGN --> LEGACY_ENCRYPT[Encrypt]
+    LEGACY_ENCRYPT --> LEGACY_SAVE[Save]
+    LEGACY_SAVE --> LEGACY_NEXT{More forms?}
+    LEGACY_NEXT -- Yes --> LEGACY
+    LEGACY_NEXT -- No --> REVIEW
+
+    B -- Yes --> C[Read Tender Preparation page]
+    C --> D[Collect remaining BidFormLTM.jsp Fill links]
+    D --> E{More forms?}
+
+    E -- Yes --> F[Fetch form HTML with logged-in session]
+    F --> G[Create detached simulated DOM]
+    G --> H[Load supported e-GP libraries]
+    H --> I[Identify form type]
+
+    I --> PW2B1[PW2B-1]
+    I --> PW2B2[PW2B-2]
+    I --> PW2B3[PW2B-3]
+    I --> ACT[Activities]
+    I --> BOQ[BOQ]
+    I --> LESS[Quoted Price / Less-5]
+
+    PW2B1 --> J[Populate fields]
+    PW2B2 --> J
+    PW2B3 --> J
+    ACT --> J
+    BOQ --> J
+    LESS --> J
+
+    J --> K[Validate form]
+    K --> L{Valid?}
+    L -- No --> ERROR[Show form error and stop]
+    L -- Yes --> M[Verify password]
+    M --> N[Generate signing data]
+    N --> O[Encrypt form]
+    O --> P[POST serialized form to e-GP]
+    P --> Q[Record progress: Fill → Sign → Encrypt → Save]
+    Q --> E
+
+    E -- No --> R[Final Encrypt pass]
+    R --> S[Find saved forms with Encrypt action]
+    S --> T[Decrypt and re-encrypt saved forms]
+    T --> U[Submit Encrypt And Save]
+    U --> V[Reload Tender Preparation]
+    V --> REVIEW[User reviews completed forms]
+    REVIEW --> W[User submits tender manually]
+```
+
+The automation stops after Final Encrypt. Final tender submission remains a manual user action.
+
+See the dedicated [LTM API documentation](./ltm-api.md) for the captured request
+sequence and payloads.
