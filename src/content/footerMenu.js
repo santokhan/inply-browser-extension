@@ -278,15 +278,11 @@ function isPw2b1FillLink(link) {
 }
 
 function isPw2b2FillLink(link) {
-  return /e-?pw2b-?2|tenderer\s+information/i.test(
-    getLtmFillLinkText(link),
-  );
+  return /e-?pw2b-?2|tenderer\s+information/i.test(getLtmFillLinkText(link));
 }
 
 function isPw2b3FillLink(link) {
-  return /e-?pw2b-?3|personnel\s+information/i.test(
-    getLtmFillLinkText(link),
-  );
+  return /e-?pw2b-?3|personnel\s+information/i.test(getLtmFillLinkText(link));
 }
 
 function isActivitiesFillLink(link) {
@@ -302,28 +298,45 @@ function isLessFillLink(link) {
 function startBoqFromLtmQueue() {
   const button = [
     ...document.querySelectorAll("#tenddoo-footer-menu button"),
-  ].find((item) => /^boq$/i.test(item.innerText || item.textContent || ""));
-  if (!button) throw new Error("BOQ control was not found.");
+  ].find((item) =>
+    /^boq$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("BOQ Fetch control was not found.");
   button.click();
-  return { ok: true, message: "Started BOQ in the LTM queue." };
+  return { ok: true, message: "Started BOQ Fetch in the LTM queue." };
+}
+
+function startPw2b1FromLtmQueue() {
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) =>
+    /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("PW2B-1 Fetch control was not found.");
+  button.click();
+  return { ok: true, message: "Started PW2B-1 Fetch in the LTM queue." };
 }
 
 function startPw2b2FromLtmQueue() {
   const button = [
     ...document.querySelectorAll("#tenddoo-footer-menu button"),
-  ].find((item) => /^pw2b-2$/i.test(item.innerText || item.textContent || ""));
-  if (!button) throw new Error("PW2B-2 control was not found.");
+  ].find((item) =>
+    /^pw2b-2$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("PW2B-2 Fetch control was not found.");
   button.click();
-  return { ok: true, message: "Started PW2B-2 in the LTM queue." };
+  return { ok: true, message: "Started PW2B-2 Fetch in the LTM queue." };
 }
 
 function startPw2b3FromLtmQueue() {
   const button = [
     ...document.querySelectorAll("#tenddoo-footer-menu button"),
-  ].find((item) => /^pw2b-3$/i.test(item.innerText || item.textContent || ""));
-  if (!button) throw new Error("PW2B-3 control was not found.");
+  ].find((item) =>
+    /^pw2b-3$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("PW2B-3 Fetch control was not found.");
   button.click();
-  return { ok: true, message: "Started PW2B-3 in the LTM queue." };
+  return { ok: true, message: "Started PW2B-3 Fetch in the LTM queue." };
 }
 
 function startActivitiesFromLtmQueue() {
@@ -332,28 +345,20 @@ function startActivitiesFromLtmQueue() {
   ].find((item) =>
     /^activities$/i.test(item.innerText || item.textContent || ""),
   );
-  if (!button) throw new Error("Activities control was not found.");
+  if (!button) throw new Error("Activities Fetch control was not found.");
   button.click();
-  return { ok: true, message: "Started Activities in the LTM queue." };
+  return { ok: true, message: "Started Activities Fetch in the LTM queue." };
 }
 
 function startLessFromLtmQueue() {
   const button = [
     ...document.querySelectorAll("#tenddoo-footer-menu button"),
-  ].find((item) => /^less-5$/i.test(item.innerText || item.textContent || ""));
-  if (!button) throw new Error("Less-5 control was not found.");
+  ].find((item) =>
+    /^less-5$/i.test(item.innerText || item.textContent || ""),
+  );
+  if (!button) throw new Error("Less-5 Fetch control was not found.");
   button.click();
-  return { ok: true, message: "Started Less-5 in the LTM queue." };
-}
-
-function startPw2b1FromLtmQueue() {
-  const button = [
-    ...document.querySelectorAll("#tenddoo-footer-menu button"),
-  ].find((item) => /^pw2b-1$/i.test(item.innerText || item.textContent || ""));
-  if (!button) throw new Error("PW2B-1 control was not found.");
-  // Reuse PW2B-1's fill, sign, verify, encrypt, and save handler.
-  button.click();
-  return { ok: true, message: "Started PW2B-1 in the LTM queue." };
+  return { ok: true, message: "Started Less-5 Fetch in the LTM queue." };
 }
 
 function findNextLtmFillLink() {
@@ -415,10 +420,12 @@ async function runQueuedLtmReEncrypt() {
   if (window.sessionStorage?.getItem("inply-ltm-reencrypt-pending") !== "1")
     return;
   await new Promise((resolve) => window.setTimeout(resolve, 500));
-  if (!window.TenddooReEncrypt?.queueFromPreparation) {
-    throw new Error("ReEncrypt is not ready yet.");
+  if (typeof window.TenddooReEncryptFetch?.run !== "function") {
+    throw new Error("ReEncrypt Fetch is not ready yet.");
   }
-  await window.TenddooReEncrypt.queueFromPreparation();
+  const result = await window.TenddooReEncryptFetch.run();
+  if (!result?.ok)
+    throw new Error(result?.message || "Could not run ReEncrypt Fetch.");
   window.sessionStorage.removeItem("inply-ltm-reencrypt-pending");
   await waitForPendingReEncrypt();
 }
@@ -451,14 +458,12 @@ function detectCurrentLtmForm() {
   return { formKey: match[0], form: LTM_FORMS[match[0]] };
 }
 
-function createPW2B2Button() {
-  return createPassiveFooterButton("PW2B-2");
-}
-
 function createPW2B2FetchButton() {
-  return createActionButton("PW2B-2 Fetch", async () => {
+  return createActionButton("PW2B-2", async () => {
     if (typeof window.TenddooPw2b2Fetch?.run !== "function") {
-      throw new Error("The PW2B-2 fetch workflow is not ready yet. Reload the page and try again.");
+      throw new Error(
+        "The PW2B-2 fetch workflow is not ready yet. Reload the page and try again.",
+      );
     }
     return window.TenddooPw2b2Fetch.run();
   });
@@ -564,71 +569,75 @@ function enableFooterDragging(menuHost, dragHandle) {
   dragHandle.addEventListener("pointercancel", endDrag);
 }
 
-function createPW2B1Button() {
-  return createPassiveFooterButton("PW2B-1");
-}
-
 function createPW2B1FetchButton() {
-  return createActionButton("PW2B-1 Fetch", async () => {
+  return createActionButton("PW2B-1", async () => {
     if (typeof window.TenddooPw2b1Fetch?.run !== "function") {
-      throw new Error("The PW2B-1 fetch workflow is not ready yet. Reload the page and try again.");
+      throw new Error(
+        "The PW2B-1 fetch workflow is not ready yet. Reload the page and try again.",
+      );
     }
     return window.TenddooPw2b1Fetch.run();
   });
 }
 
 function createReEncryptFetchButton() {
-  return createActionButton("ReEncrypt Fetch", async () => {
+  return createActionButton("ReEncrypt", async () => {
     if (typeof window.TenddooReEncryptFetch?.run !== "function") {
-      throw new Error("The fetch-based ReEncrypt workflow is not ready yet. Reload the page and try again.");
+      throw new Error(
+        "The fetch-based ReEncrypt workflow is not ready yet. Reload the page and try again.",
+      );
     }
     return window.TenddooReEncryptFetch.run();
   });
 }
 
-function createPW2B3Button() {
-  return createPassiveFooterButton("PW2B-3");
-}
-
 function createPW2B3FetchButton() {
-  return createActionButton("PW2B-3 Fetch", async () => {
+  return createActionButton("PW2B-3", async () => {
     if (typeof window.TenddooPw2b3Fetch?.run !== "function") {
-      throw new Error("The PW2B-3 fetch workflow is not ready yet. Reload the page and try again.");
+      throw new Error(
+        "The PW2B-3 fetch workflow is not ready yet. Reload the page and try again.",
+      );
     }
     return window.TenddooPw2b3Fetch.run();
   });
 }
 
 function createActivitiesFetchButton() {
-  return createActionButton("Activities Fetch", async () => {
+  return createActionButton("Activities", async () => {
     if (typeof window.TenddooActivitiesFetch?.run !== "function") {
-      throw new Error("The Activities fetch workflow is not ready yet. Reload the page and try again.");
+      throw new Error(
+        "The Activities fetch workflow is not ready yet. Reload the page and try again.",
+      );
     }
     return window.TenddooActivitiesFetch.run();
   });
 }
 
 function createBoqFetchButton() {
-  return createActionButton("BOQ Fetch", async () => {
+  return createActionButton("BOQ", async () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       if (typeof window.TenddooBoqFetch?.run === "function") {
         return window.TenddooBoqFetch.run();
       }
       await new Promise((resolve) => window.setTimeout(resolve, 100));
     }
-    throw new Error("The BOQ fetch workflow is not loaded. Rebuild and reload the extension, then reload this page.");
+    throw new Error(
+      "The BOQ fetch workflow is not loaded. Rebuild and reload the extension, then reload this page.",
+    );
   });
 }
 
 function createLessFetchButton() {
-  return createActionButton("Less-5 Fetch", async () => {
+  return createActionButton("Less-5", async () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       if (typeof window.TenddooLessFetch?.run === "function") {
         return window.TenddooLessFetch.run();
       }
       await new Promise((resolve) => window.setTimeout(resolve, 100));
     }
-    throw new Error("The Less-5 fetch workflow is not loaded. Rebuild and reload the extension, then reload this page.");
+    throw new Error(
+      "The Less-5 fetch workflow is not loaded. Rebuild and reload the extension, then reload this page.",
+    );
   });
 }
 
@@ -743,8 +752,6 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
     automationForm = { ...form, values };
   }
   if (formKey === "tenderers_quoted_price") {
-    // Less-5 resumes through the shared LTM form path after navigation. Keep
-    // its ReEncrypt marker here as well as in the Less-5 button handler.
     window.sessionStorage?.setItem("inply-less-reencrypt-pending", "1");
   }
   if (formKey === "tenderer_information") {
@@ -880,10 +887,10 @@ function resumeFillLtm() {
     } catch (error) {
       setLtmAutomationActive(false);
       console.error(
-        "[Footer menu] Could not resume PW2B-1 in Fill LTM:",
+        "[Footer menu] Could not resume PW2B-1 Fetch in Fill LTM:",
         error,
       );
-      window.alert(error?.message || "PW2B-1 control was not found.");
+      window.alert(error?.message || "PW2B-1 Fetch control was not found.");
     }
     return;
   }
@@ -892,20 +899,6 @@ function resumeFillLtm() {
     console.error("[Footer menu] Fill LTM failed:", error);
     window.alert(error?.message || "Fill LTM failed.");
   });
-}
-
-function resumeActivities() {
-  if (window.sessionStorage?.getItem("tenddoo-activities") !== "1") return;
-  if (isTenderPreparationPage()) return;
-  const form = detectCurrentLtmForm();
-  if (form?.formKey !== "activities_form") return;
-  void fillSignEncryptSave({ ...form, pendingKey: "tenddoo-activities" }).catch(
-    (error) => {
-      window.sessionStorage?.removeItem("tenddoo-activities");
-      console.error("[Footer menu] Activities failed:", error);
-      window.alert(error?.message || "Activities failed.");
-    },
-  );
 }
 
 function resumeAutomatedForm(formKey, pendingKey) {
@@ -1123,13 +1116,10 @@ function addFooterMenu() {
 
   nav.append(
     dragHandle,
-    createPW2B1Button(),
     createPW2B1FetchButton(),
     createFooterDivider(),
-    createPW2B2Button(),
     createPW2B2FetchButton(),
     createFooterDivider(),
-    createPW2B3Button(),
     createPW2B3FetchButton(),
     createFooterDivider(),
     createFooterNumberInput("tenddoo-activities-start-days", "Start days", "5"),
@@ -1138,15 +1128,11 @@ function addFooterMenu() {
       "Duration",
       "20",
     ),
-    createPassiveFooterButton("Activities"),
     createActivitiesFetchButton(),
     createFooterDivider(),
-    createPassiveFooterButton("BOQ"),
     createBoqFetchButton(),
-    createPassiveFooterButton("Less-5"),
     createLessFetchButton(),
     createFooterDivider(),
-    createPassiveFooterButton("ReEncrypt"),
     createReEncryptFetchButton(),
     createMapButton(),
     createFooterDivider(),
@@ -1166,17 +1152,12 @@ window.TenddooFooterActions = {
   async stopAutomation() {
     const sessionKeys = [
       "tenddoo-fill-ltm",
-      "tenddoo-activities",
       "tenddoo-priced_bill_of_quantities",
       "tenddoo-tenderers_quoted_price",
-      "inply-pw2b1-pending",
-      "inply-pw2b1-reencrypt-pending",
-      "inply-activities-reencrypt-pending",
       "inply-boq-queue",
       "inply-boq-current",
       "inply-boq-fill-ltm",
       "inply-boq-reencrypt-pending",
-      "inply-less-reencrypt-pending",
       "inply-ltm-reencrypt-pending",
     ];
     sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
@@ -1211,29 +1192,6 @@ window.TenddooFooterActions = {
     };
   },
   resumeFillLtm,
-  runActivities() {
-    return async () => {
-      if (isTenderPreparationPage()) {
-        const link =
-          document.querySelector("tr:nth-of-type(4) > td:nth-of-type(2) > a") ||
-          [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')].find(
-            (item) => /activit/i.test(item.closest("tr")?.textContent || ""),
-          );
-        if (!link)
-          throw new Error(
-            "Activities Fill link was not found on Tender Preparation.",
-          );
-        window.sessionStorage?.setItem("tenddoo-activities", "1");
-        link.target = "_self";
-        link.click();
-        return { ok: true, message: "Opened the Activities form." };
-      }
-      return fillSignEncryptSave({
-        formKey: "activities_form",
-        form: LTM_FORMS.activities_form,
-      });
-    };
-  },
 };
 
 function hasLogoutControl() {
@@ -1270,7 +1228,6 @@ if (window.location.hostname === "www.eprocure.gov.bd") {
 
   syncFooterMenu();
   resumeFillLtm();
-  resumeActivities();
   resumeAutomatedForm(
     "priced_bill_of_quantities",
     "tenddoo-priced_bill_of_quantities",

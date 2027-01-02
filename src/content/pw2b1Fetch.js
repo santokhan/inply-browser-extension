@@ -2,7 +2,6 @@
   "use strict";
 
   const SITE = "https://www.eprocure.gov.bd";
-  const FORM_PENDING = "tenddoo-pw2b1-fetch-pending";
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
   let running = false;
@@ -12,6 +11,7 @@
     if (!storage) throw new Error("The extension context is unavailable. Reload the extension and this page.");
     return storage.get(keys);
   }
+
   const responseLabel = (element) => text(element.closest("tr")?.textContent || element.parentElement?.textContent)
     .replace(/[’‘]/g, "'");
 
@@ -155,8 +155,6 @@
     if (signed && !signed.value) signed.value = await sha1(formPairs(doc).toString());
     const result = await request("/EncryptionServlet", {
       method: "POST",
-      // e-GP's encryptData() sends a JSON-string body with its legacy form
-      // content type. EncryptionServlet rejects the same body as application/json.
       headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" },
       body: JSON.stringify([item]),
     });
@@ -187,16 +185,6 @@
       throw new Error(`${action} was not accepted by e-GP.`);
     }
     return result;
-  }
-
-  async function completeOkModal() {
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const ok = [...document.querySelectorAll("button, input[type=button], input[type=submit]")]
-        .find((candidate) => /^ok$/i.test(text(candidate.innerText || candidate.value)) && candidate.offsetParent !== null);
-      if (ok) { ok.click(); return true; }
-      await wait(250);
-    }
-    return false;
   }
 
   async function runFetchPw2b1() {
@@ -235,17 +223,6 @@
     currentCell.replaceChildren(document.importNode(sourceCell, true));
   }
 
-  function markRowEncrypted(formId) {
-    const link = [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
-      .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
-    const actionCell = link?.closest("tr")?.querySelector("td:nth-child(2)");
-    if (!actionCell) return;
-    actionCell.replaceChildren();
-    const encrypted = document.createElement("b");
-    encrypted.textContent = "Encrypted";
-    actionCell.append(encrypted);
-  }
-
   async function fetchPw2b1() {
     if (running) return { ok: false, message: "PW2B-1 Fetch is already running." };
     running = true;
@@ -257,7 +234,4 @@
   }
 
   window.TenddooPw2b1Fetch = { run: fetchPw2b1 };
-  window.addEventListener("load", () => {
-    if (sessionStorage.getItem(FORM_PENDING) === "1") sessionStorage.removeItem(FORM_PENDING);
-  });
 })();

@@ -80,8 +80,10 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
       setTimeout: () => {},
     },
     document: {
-      getElementById: (id) => appended.find((element) => element.id === id && !element.removed) || null,
-      querySelector: () => loggedIn ? logoutLink : null,
+      getElementById: (id) =>
+        appended.find((element) => element.id === id && !element.removed) ||
+        null,
+      querySelector: () => (loggedIn ? logoutLink : null),
       createElement,
       documentElement: {
         append: (element) => appended.push(element),
@@ -96,7 +98,10 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
       observe() {}
     },
   });
-  const source = await readFile(new URL("./footerMenu.js", import.meta.url), "utf8");
+  const source = await readFile(
+    new URL("./footerMenu.js", import.meta.url),
+    "utf8",
+  );
   runInContext(source, context);
   return {
     appended,
@@ -112,10 +117,7 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
 }
 
 test("adds the TEGP-inspired LTM actions", async () => {
-  const page = await injectMenu(
-    "www.eprocure.gov.bd",
-    { loggedIn: true },
-  );
+  const page = await injectMenu("www.eprocure.gov.bd", { loggedIn: true });
   const { appended } = page;
   const [host] = appended;
   assert.equal(host.id, "tenddoo-footer-menu");
@@ -124,15 +126,30 @@ test("adds the TEGP-inspired LTM actions", async () => {
   const [nav] = host.children;
   assert.equal(nav.tagName, "nav");
   const buttons = nav.children.filter(({ tagName }) => tagName === "button");
-  assert.deepEqual(buttons.map(({ textContent }) => textContent), [
-    "PW2B-1", "PW2B-1 Fetch", "PW2B-2", "PW2B-2 Fetch", "PW2B-3", "PW2B-3 Fetch", "Activities", "Activities Fetch", "BOQ", "BOQ Fetch", "Less-5", "Less-5 Fetch", "ReEncrypt", "ReEncrypt Fetch", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
-  ]);
+  assert.deepEqual(
+    buttons.map(({ textContent }) => textContent),
+    [
+      "PW2B-1",
+      "PW2B-2",
+      "PW2B-3",
+      "Activities",
+      "BOQ",
+      "Less-5",
+      "ReEncrypt",
+      "MAP",
+      "🤖 Fill LTM",
+      "Test Fetch LTM",
+      "Stop Automation",
+    ],
+  );
 });
 
 test("PW2B-2 Fetch button starts the fetch workflow", async () => {
   const page = await injectMenu("www.eprocure.gov.bd", { loggedIn: true });
   const nav = page.appended[0].children[0];
-  const button = nav.children.find((element) => element.textContent === "PW2B-2 Fetch");
+  const button = nav.children.find(
+    (element) => element.textContent === "PW2B-2",
+  );
 
   await button.handlers.click({ preventDefault() {} });
 
@@ -142,7 +159,9 @@ test("PW2B-2 Fetch button starts the fetch workflow", async () => {
 test("PW2B-3 Fetch button starts the fetch workflow", async () => {
   const page = await injectMenu("www.eprocure.gov.bd", { loggedIn: true });
   const nav = page.appended[0].children[0];
-  const button = nav.children.find((element) => element.textContent === "PW2B-3 Fetch");
+  const button = nav.children.find(
+    (element) => element.textContent === "PW2B-3",
+  );
 
   await button.handlers.click({ preventDefault() {} });
 
@@ -152,7 +171,9 @@ test("PW2B-3 Fetch button starts the fetch workflow", async () => {
 test("Activities Fetch button starts the fetch workflow", async () => {
   const page = await injectMenu("www.eprocure.gov.bd", { loggedIn: true });
   const nav = page.appended[0].children[0];
-  const button = nav.children.find((element) => element.textContent === "Activities Fetch");
+  const button = nav.children.find(
+    (element) => element.textContent === "Activities",
+  );
 
   await button.handlers.click({ preventDefault() {} });
 
