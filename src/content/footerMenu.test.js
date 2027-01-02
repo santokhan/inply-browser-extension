@@ -26,7 +26,7 @@ function createElement(tagName) {
 
 async function injectMenu(
   hostname,
-  { loggedIn = false, preparation = false, fillLabels = [], fillLinkText = "Fill", encryptLabels = [] } = {},
+  { loggedIn = false, preparation = false, fillLabels = [], fillLinkText = "Fill", encryptLabels = [], stopAfterPw2b1 = false } = {},
 ) {
   const appended = [];
   let observerCallback;
@@ -35,6 +35,9 @@ async function injectMenu(
   let activitiesFetchRuns = 0;
   let boqFetchRuns = 0;
   let lessFetchRuns = 0;
+  let pw2b1FetchRuns = 0;
+  const serialRuns = [];
+  const sessionValues = new Map();
   const logoutLink = { href: "/Logout.jsp", title: "Logout" };
   const context = createContext({
     URL,
@@ -45,6 +48,11 @@ async function injectMenu(
         origin: `https://${hostname}`,
         href: `https://${hostname}/Dashboard.jsp?tenderId=123`,
       },
+      sessionStorage: {
+        getItem: (key) => sessionValues.get(key) ?? null,
+        setItem: (key, value) => sessionValues.set(key, String(value)),
+        removeItem: (key) => sessionValues.delete(key),
+      },
       InplyContentRouter: {
         invoke: async (action, payload) => {
           context.invokedActions.push([action, payload]);
@@ -54,31 +62,44 @@ async function injectMenu(
       TenddooPw2b2Fetch: {
         run: async () => {
           pw2b2FetchRuns += 1;
+          serialRuns.push("PW2B-2");
           return { ok: true, message: "PW2B-2 fetch completed." };
         },
       },
       TenddooPw2b3Fetch: {
         run: async () => {
           pw2b3FetchRuns += 1;
+          serialRuns.push("PW2B-3");
           return { ok: true, message: "PW2B-3 fetch completed." };
         },
       },
       TenddooActivitiesFetch: {
         run: async () => {
           activitiesFetchRuns += 1;
+          serialRuns.push("Activities");
           return { ok: true, message: "Activities fetch completed." };
         },
       },
       TenddooBoqFetch: {
         run: async () => {
           boqFetchRuns += 1;
+          serialRuns.push("BOQ");
           return { ok: true, message: "BOQ fetch completed." };
         },
       },
       TenddooLessFetch: {
         run: async () => {
           lessFetchRuns += 1;
+          serialRuns.push("Less-5");
           return { ok: true, message: "Less-5 fetch completed." };
+        },
+      },
+      TenddooPw2b1Fetch: {
+        run: async () => {
+          pw2b1FetchRuns += 1;
+          serialRuns.push("PW2B-1");
+          if (stopAfterPw2b1) sessionValues.delete("tenddoo-fill-ltm");
+          return { ok: true, message: "PW2B-1 fetch completed." };
         },
       },
       setTimeout: () => {},
@@ -136,6 +157,7 @@ async function injectMenu(
   return {
     appended,
     invokedActions: context.invokedActions,
+    getSerialRuns: () => [...serialRuns],
     getPw2b2FetchRuns: () => pw2b2FetchRuns,
     getPw2b3FetchRuns: () => pw2b3FetchRuns,
     getActivitiesFetchRuns: () => activitiesFetchRuns,
@@ -199,11 +221,11 @@ test("unknown Fill rows use the BOQ fallback, such as repeated BOQ sections", as
   assert.equal(boqButton.disabled, false);
 });
 
-test("Tenderer's Quoted Price enables BOQ instead of Less-5", async () => {
+test("Tenderer's Quoted Price enables Less-5 instead of BOQ", async () => {
   const page = await injectMenu("www.eprocure.gov.bd", {
     loggedIn: true,
     preparation: true,
-    fillLabels: ["Tenderer's Quoted Price"],
+    fillLabels: ["Tenderer\u2019s Quoted Price"],
   });
   const nav = page.appended[0].children[0];
   const processButtons = nav.children.filter(
@@ -212,8 +234,8 @@ test("Tenderer's Quoted Price enables BOQ instead of Less-5", async () => {
   const states = Object.fromEntries(
     processButtons.map((button) => [button.textContent, button.disabled]),
   );
-  assert.equal(states["BOQ"], false);
-  assert.equal(states["Less-5"], true);
+  assert.equal(states["BOQ"], true);
+  assert.equal(states["Less-5"], false);
 });
 
 test("process buttons are disabled unless their form or Encrypt link is available", async () => {
@@ -308,6 +330,56 @@ test("PW2B-3 Fetch button starts the fetch workflow", async () => {
   await button.handlers.click({ preventDefault() {} });
 
   assert.equal(page.getPw2b3FetchRuns(), 1);
+});
+
+test("Fill LTM runs every available LTM automation serially", async () => {
+  const page = await injectMenu("www.eprocure.gov.bd", {
+    loggedIn: true,
+    preparation: true,
+    fillLabels: [
+      "e-Tender Submission Letter (e-PW2B-1)",
+      "Tenderer Information (e-PW2B-2)",
+      "Personnel Information (e-PW2B-3)",
+      "Activities",
+      "Priced Bill of Quantities",
+      "Tenderer's Quoted Price",
+    ],
+  });
+  const nav = page.appended[0].children[0];
+  const button = nav.children.find(
+    (element) => element.textContent === "🤖 Fill LTM",
+  );
+
+  await button.handlers.click({ preventDefault() {} });
+
+  assert.deepEqual(page.getSerialRuns(), [
+    "PW2B-1",
+    "PW2B-2",
+    "PW2B-3",
+    "Activities",
+    "BOQ",
+    "Less-5",
+  ]);
+});
+
+test("Fill LTM stops before the next automation when automation is cancelled", async () => {
+  const page = await injectMenu("www.eprocure.gov.bd", {
+    loggedIn: true,
+    preparation: true,
+    stopAfterPw2b1: true,
+    fillLabels: [
+      "e-Tender Submission Letter (e-PW2B-1)",
+      "Tenderer Information (e-PW2B-2)",
+    ],
+  });
+  const nav = page.appended[0].children[0];
+  const button = nav.children.find(
+    (element) => element.textContent === "🤖 Fill LTM",
+  );
+
+  await button.handlers.click({ preventDefault() {} });
+
+  assert.deepEqual(page.getSerialRuns(), ["PW2B-1"]);
 });
 
 test("Activities Fetch button starts the fetch workflow", async () => {

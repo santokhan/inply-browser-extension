@@ -27,7 +27,7 @@
 		{
 			"label": "Run focused extension tests",
 			"type": "shell",
-			"command": "node --test src/content/footerMenu.test.js",
+			"command": "node --test src/content/footerMenu.test.js src/content/boqFetch.test.js",
 			"isBackground": false,
 			"problemMatcher": [],
 			"group": "test"

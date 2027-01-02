@@ -91,20 +91,7 @@ const LTM_FORMS = {
 function createFillLTMButton() {
   const button = createActionButton("🤖 Fill LTM", async () => {
     if (isTenderPreparationPage(window.location.pathname)) {
-      const fill = await waitForNextLtmFillLink();
-      if (!fill)
-        throw new Error("No LTM Fill link was found on Tender Preparation.");
-      setLtmAutomationActive(true);
-      if (isPw2b1FillLink(fill)) return startPw2b1FromLtmQueue();
-      if (isPw2b2FillLink(fill)) return startPw2b2FromLtmQueue();
-      if (isPw2b3FillLink(fill)) return startPw2b3FromLtmQueue();
-      if (isBoqFillLink(fill)) return startBoqFromLtmQueue();
-      if (isActivitiesFillLink(fill)) return startActivitiesFromLtmQueue();
-      if (isLessFillLink(fill)) return startLessFromLtmQueue();
-      window.sessionStorage?.setItem("tenddoo-fill-ltm", "1");
-      fill.target = "_self";
-      fill.click();
-      return { ok: true, message: "Opened the first LTM form." };
+      return runAllAvailableLtmAutomations();
     }
     const form = detectCurrentLtmForm();
     if (!form) throw new Error("Open Tender Preparation or an LTM form first.");
@@ -262,8 +249,10 @@ function createStopAutomationButton() {
 }
 
 function isBoqFillLink(link) {
-  const text = getLtmFillLinkText(link);
-  if (/boq|priced\s+bill|bill\s+of\s+quantit|tenderer's?\s+quoted\s+price|quoted\s+price|foundation\s+part|ground\s+floor|1st\s+floor|roof\s+chilacotha|tubewell/i.test(text)) {
+  const text = getLtmFillLinkText(link)
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ");
+  if (/boq|priced\s+bill|bill\s+of\s+quantit|foundation\s+part|ground\s+floor|1st\s+floor|roof\s+chilacotha|tubewell/i.test(text)) {
     return true;
   }
   return /^\s*fill\s*$/i.test(link?.textContent || "") &&
@@ -297,7 +286,7 @@ function isActivitiesFillLink(link) {
 }
 
 function isLessFillLink(link) {
-  return /less\s*-?\s*5/i.test(
+  return /tenderer.{0,12}?quoted\s+price|quoted\s+price|less\s*-?\s*5/i.test(
     link?.closest("tr")?.textContent || "",
   );
 }
@@ -343,12 +332,10 @@ function syncFooterProcessAvailability() {
       available.add("Activities");
     if (
       formKey === "priced_boq" ||
-      formKey === "tenderers_quoted_price" ||
       isBoqFillLink(link)
     ) available.add("BOQ");
-    if (formKey === "tenderers_quoted_price" && isLessFillLink(link))
+    if (formKey === "tenderers_quoted_price" || isLessFillLink(link))
       available.add("Less-5");
-    if (isLessFillLink(link)) available.add("Less-5");
   });
 
   if (onPreparation) {
@@ -462,6 +449,74 @@ function waitForNextLtmFillLink(timeout = 10000) {
     };
     check();
   });
+}
+
+async function waitForLtmRunner(runnerName) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const runner = window[runnerName]?.run;
+    if (typeof runner === "function") return runner;
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+  }
+  throw new Error(`${runnerName.replace(/^Tenddoo/, "")} is not loaded. Rebuild and reload the extension, then reload this page.`);
+}
+
+async function runAllAvailableLtmAutomations() {
+  const fillLinks = getPreparationFillLinks();
+  if (!fillLinks.length) {
+    throw new Error("No LTM Fill link was found on Tender Preparation.");
+  }
+
+  setLtmAutomationActive(true);
+  const completed = [];
+  const steps = [
+    ["PW2B-1", "TenddooPw2b1Fetch", (link) => isPw2b1FillLink(link)],
+    ["PW2B-2", "TenddooPw2b2Fetch", (link) => isPw2b2FillLink(link)],
+    ["PW2B-3", "TenddooPw2b3Fetch", (link) => isPw2b3FillLink(link)],
+    ["Activities", "TenddooActivitiesFetch", (link) => isActivitiesFillLink(link)],
+    ["BOQ", "TenddooBoqFetch", (link) => isBoqFillLink(link) && !isLessFillLink(link)],
+    ["Less-5", "TenddooLessFetch", (link) => isLessFillLink(link)],
+  ];
+
+  try {
+    for (const [label, runnerName, matches] of steps) {
+      if (window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1") {
+        setLtmAutomationActive(false);
+        return { ok: true, stopped: true, message: "LTM automation stopped." };
+      }
+      if (!fillLinks.some(matches)) continue;
+      const runner = await waitForLtmRunner(runnerName);
+      if (window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1") {
+        setLtmAutomationActive(false);
+        return { ok: true, stopped: true, message: "LTM automation stopped." };
+      }
+      const result = await runner();
+      if (!result?.ok) {
+        throw new Error(result?.message || `${label} automation failed.`);
+      }
+      completed.push(label);
+      if (window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1") {
+        setLtmAutomationActive(false);
+        return {
+          ok: true,
+          stopped: true,
+          message: `LTM automation stopped after ${completed.join(", ")}.`,
+        };
+      }
+    }
+  } catch (error) {
+    setLtmAutomationActive(false);
+    throw error;
+  }
+
+  if (!completed.length) {
+    setLtmAutomationActive(false);
+    throw new Error("No supported LTM Fill automation was available.");
+  }
+  setLtmAutomationActive(false);
+  return {
+    ok: true,
+    message: `LTM automation completed serially: ${completed.join(", ")}.`,
+  };
 }
 
 async function waitForPendingReEncrypt(timeout = 120000) {
