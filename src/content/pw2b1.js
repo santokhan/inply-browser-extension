@@ -134,12 +134,14 @@
     if (!signed?.ok || !signed.verified) {
       throw new Error(signed?.message || "Could not sign PW2B-1.");
     }
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 1);
     await wait(500);
 
     const encrypted = await window.InplyContentRouter?.invoke("onlyEncrypt");
     if (!encrypted?.ok) {
       throw new Error(encrypted?.message || "Could not encrypt PW2B-1.");
     }
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 2);
     await wait(1000);
 
     sessionStorage.setItem(PENDING_REENCRYPT_KEY, "1");
@@ -148,12 +150,14 @@
       sessionStorage.removeItem(PENDING_REENCRYPT_KEY);
       throw new Error(saved?.message || "Could not save PW2B-1.");
     }
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 3);
     sessionStorage.removeItem(PENDING_KEY);
   }
 
   function startFromPreparationPage() {
     const link = document.querySelector("tr:nth-of-type(2) > td:nth-of-type(2) > a");
     if (!link) throw new Error("PW2B-1 form link was not found on Tender Preparation.");
+    window.TenddooLtmProgress?.setFromLink(link, 1);
     sessionStorage.setItem(PENDING_KEY, FILL_FORM);
     link.click();
   }

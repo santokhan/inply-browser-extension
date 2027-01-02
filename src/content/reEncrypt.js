@@ -17,6 +17,7 @@
       throw new Error("No Encrypt link was found on this Tender Preparation page.");
     }
 
+    window.TenddooLtmProgress?.setFromLink(link, 4);
     await chrome.storage.local.set({
       [PENDING_DECRYPT_NAVIGATION_KEY]: { createdAt: Date.now() },
     });

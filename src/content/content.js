@@ -417,6 +417,7 @@ async function autoClickPendingEncryptAndSave() {
     const button = getEncryptAndSaveButton();
     if (button) {
       await chrome.storage.local.remove(PENDING_ENCRYPT_AND_SAVE_KEY);
+      window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 5);
       button.scrollIntoView({ block: "center", behavior: "smooth" });
       button.click();
       console.log("[Encrypt] Automatically clicked Encrypt And Save.");
@@ -431,6 +432,7 @@ async function autoClickPendingEncryptAndSave() {
 async function clickDecryptAndVerify() {
   const button = getDecryptButton();
   if (!button) return false;
+  window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 4);
   await chrome.storage.local.set({
     [PENDING_ENCRYPT_AND_SAVE_KEY]: { createdAt: Date.now() },
   });

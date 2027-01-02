@@ -714,6 +714,7 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
     );
   }
   console.info("[BOQ] Sign completed", signed);
+  window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 1);
 
   const encrypted = await window.InplyContentRouter?.invoke("onlyEncrypt");
   if (!encrypted?.ok)
@@ -721,6 +722,7 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
       encrypted?.message || `Could not encrypt ${automationForm.name}.`,
     );
   console.info("[BOQ] Encryption completed", encrypted);
+  window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 2);
   await new Promise((resolve) => window.setTimeout(resolve, 500));
 
   if (pendingKey) window.sessionStorage?.removeItem(pendingKey);
@@ -728,6 +730,7 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
   if (!saved?.ok)
     throw new Error(saved?.message || `Could not save ${automationForm.name}.`);
   console.info("[BOQ] Save completed", saved);
+  window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 3);
   return {
     ok: true,
     message: `${automationForm.name} filled, signed, encrypted, and saved.`,
@@ -1131,6 +1134,7 @@ window.TenddooFooterActions = {
           throw new Error(
             `${label} Fill link was not found on Tender Preparation.`,
           );
+        window.TenddooLtmProgress?.setFromLink(link, 1);
         window.sessionStorage?.setItem(pendingKey, "1");
         link.target = "_self";
         link.click();

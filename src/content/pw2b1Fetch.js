@@ -5,6 +5,7 @@
   const FORM_PENDING = "tenddoo-pw2b1-fetch-pending";
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+  let running = false;
   const responseLabel = (element) => text(element.closest("tr")?.textContent || element.parentElement?.textContent)
     .replace(/[’‘]/g, "'");
 
@@ -173,7 +174,10 @@
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: formPairs(form, action),
     });
-    if (!/LotTendPrep\.jsp/i.test(result.response.url || "") && !/success|saved|encrypted/i.test(result.body)) {
+    const redirectedToPreparation = /LotTendPrep\.jsp/i.test(result.response.url || "");
+    const explicitSuccess = /(?:successfully\s+)?(?:saved|encrypted)\b/i.test(text(result.body))
+      && !/<(?:html|body|form)\b/i.test(result.body);
+    if (!redirectedToPreparation && !explicitSuccess) {
       throw new Error(`${action} was not accepted by e-GP.`);
     }
     return result;
@@ -189,7 +193,7 @@
     return false;
   }
 
-  async function fetchPw2b1() {
+  async function runFetchPw2b1() {
     if (!/LotTendPrep\.jsp/i.test(window.location.pathname)) throw new Error("Run Fetch PW2B-1 from Tender Preparation.");
     const link = findPw2b1Link();
     if (!link) throw new Error("PW2B-1 Fill link was not found on Tender Preparation.");
@@ -198,50 +202,52 @@
     const doc = new DOMParser().parseFromString(fetched.body, "text/html");
     const form = doc.getElementById("frmBidSubmit");
     if (!form) throw new Error("The PW2B-1 fetch response did not contain a form.");
+    const progressId = doc.getElementById("hdnFormId")?.value;
     setResponse(doc);
     const token = await verifyPassword(fetched.body, password);
+    window.TenddooLtmProgress?.set(progressId, 1);
     const encrypted = await encryptForm(doc, token);
+    window.TenddooLtmProgress?.set(progressId, 2);
     await postSavedForm(doc, "Save");
+    window.TenddooLtmProgress?.set(progressId, 3);
 
-    const preparation = await request(`${window.location.pathname}?tab=4&tenderId=${encodeURIComponent(doc.getElementById("hdnTenderId")?.value || "")}`);
+    const preparationUrl = `${window.location.pathname}?tab=4&tenderId=${encodeURIComponent(doc.getElementById("hdnTenderId")?.value || "")}`;
+    const preparation = await request(preparationUrl);
     const prepDoc = new DOMParser().parseFromString(preparation.body, "text/html");
-    const formId = doc.getElementById("hdnFormId")?.value;
-    const encryptLink = [...prepDoc.querySelectorAll('a[href*="BidFormLTM.jsp"][href*="action=Encrypt"]')]
-      .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === formId);
-    if (!encryptLink) throw new Error("PW2B-1 was saved, but its Encrypt link was not found for re-encryption.");
+    const savedLink = [...prepDoc.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+      .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(progressId));
+    if (savedLink) updateCurrentRow(progressId, savedLink, prepDoc);
+    return { ok: true, message: "PW2B-1 filled, signed, encrypted, and saved with fetch/API calls only." };
+  }
 
-    const encryptedPage = await request(formUrl(encryptLink));
-    const encryptedDoc = new DOMParser().parseFromString(encryptedPage.body, "text/html");
-    const decryptToken = await verifyPassword(encryptedPage.body, password);
-    const rows = [...encryptedDoc.querySelectorAll('input[id^="row"][id*="_"]')]
-      .filter((field) => /^row\d+_\d+_\d+$/.test(field.id));
-    const decryptResponse = await request("/DecryptionServlet", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
-      body: JSON.stringify(rows.map((row) => ({ componentId: row.id, componentData: row.value, componentType: "idcombodetail" }))),
-    });
-    const decrypted = JSON.parse(decryptResponse.body)?.response?.JsonData || [];
-    decrypted.forEach((item) => { const row = encryptedDoc.getElementById(item.componentId); if (row) row.value = item.componentData; });
-    let decryptPasswordField = encryptedDoc.getElementById("hdnPwd");
-    if (!decryptPasswordField) {
-      decryptPasswordField = encryptedDoc.createElement("input");
-      decryptPasswordField.type = "hidden";
-      decryptPasswordField.id = "hdnPwd";
-      decryptPasswordField.name = "hdnPwd";
-      encryptedDoc.getElementById("frmBidSubmit")?.appendChild(decryptPasswordField);
+  function updateCurrentRow(formId, sourceLink, sourceDoc) {
+    const currentLink = [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+      .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
+    const currentCell = currentLink?.closest("tr")?.querySelector("td:nth-child(2)");
+    const sourceCell = sourceLink?.closest("tr")?.querySelector("td:nth-child(2)");
+    if (!currentCell || !sourceCell) return;
+    currentCell.replaceChildren(document.importNode(sourceCell, true));
+  }
+
+  function markRowEncrypted(formId) {
+    const link = [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+      .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
+    const actionCell = link?.closest("tr")?.querySelector("td:nth-child(2)");
+    if (!actionCell) return;
+    actionCell.replaceChildren();
+    const encrypted = document.createElement("b");
+    encrypted.textContent = "Encrypted";
+    actionCell.append(encrypted);
+  }
+
+  async function fetchPw2b1() {
+    if (running) return { ok: false, message: "PW2B-1 Fetch is already running." };
+    running = true;
+    try {
+      return await runFetchPw2b1();
+    } finally {
+      running = false;
     }
-    decryptPasswordField.value = decryptToken;
-    const finalRows = rows.map((row) => ({ datatypeId: row.id, datatypeData: row.value || "I Agree" }));
-    const finalResponse = await request("/EncryptionBidServlet", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" },
-      body: JSON.stringify({ tenderId: encryptedDoc.getElementById("hdnTenderId")?.value || "", formData: finalRows }),
-    });
-    const finalJson = JSON.parse(finalResponse.body);
-    (finalJson?.response?.JsonData || []).forEach((item) => { const row = encryptedDoc.getElementById(item.datatypeId); if (row) row.value = item.datatypeData; });
-    await postSavedForm(encryptedDoc, "Encrypt And Save");
-    await completeOkModal();
-    return { ok: true, message: "PW2B-1 fetched, signed, password-verified, encrypted, saved, decrypted, re-encrypted, and saved." };
   }
 
   window.TenddooPw2b1Fetch = { run: fetchPw2b1 };

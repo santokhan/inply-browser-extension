@@ -84,9 +84,11 @@
   async function signAndVerify() {
     const button = await waitForButton(getSignButton);
     if (!button) return { ok: false, verified: false, message: "No Sign button was found on this page." };
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 1);
     button.scrollIntoView({ block: "center", behavior: "smooth" });
     button.click();
     const verified = await fillAndVerifyPassword();
+    if (verified) window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 1);
     return verified
       ? { ok: true, verified: true, count: 1 }
       : { ok: true, verified: false, count: 1, message: "Sign clicked, but the password dialog was not ready." };
@@ -131,6 +133,7 @@
   async function encryptAndSave({ persistPending = true } = {}) {
     const button = await waitForButton(getEncryptAndSaveButton);
     if (!button) return { ok: false, count: 0, message: "No Encrypt And Save button was found on this page." };
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 5);
     if (persistPending) {
       await chrome.storage.local.set({ [PENDING_ENCRYPT_AND_SAVE_KEY]: { createdAt: Date.now() } });
     }
@@ -150,6 +153,7 @@
   async function save() {
     const button = await waitForButton(getSaveButton);
     if (!button) return { ok: false, count: 0, message: "No Save button was found on this page." };
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 3);
     button.scrollIntoView({ block: "center", behavior: "smooth" });
     button.click();
     console.log("[Save] Clicked Save; the page chkValidate handler is running.");
@@ -159,12 +163,15 @@
   async function onlyEncrypt() {
     const button = await waitForButton(getEncryptButton);
     if (!button) return { ok: false, verified: false, message: 'No enabled input#encrypt[name="encrypt"][value="Encrypt"] was found.' };
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 2);
     button.scrollIntoView({ block: "center", behavior: "smooth" });
     if (typeof button.onclick === "function") {
       button.onclick.call(button, new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
     } else {
       button.click();
     }
+    await waitForButton(getSaveButton);
+    window.TenddooLtmProgress?.set(window.TenddooLtmProgress.currentFormId(), 2);
     return { ok: true, count: 1 };
   }
 

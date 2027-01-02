@@ -302,3 +302,42 @@
 .w-6 {
   width: 2.5rem
 }
+
+.tenddoo-ltm-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: 4px;
+  padding: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-size: 11px;
+  line-height: 1.2;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.tenddoo-ltm-progress-dots {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tenddoo-ltm-progress-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 0 !important;
+  outline: 0 !important;
+  background: #b8c0cc;
+}
+
+.tenddoo-ltm-progress-dots i.is-complete {
+  background: #20a545;
+}
+
+.tenddoo-ltm-progress-dots i.is-pending {
+  background: #b8c0cc;
+}
+
