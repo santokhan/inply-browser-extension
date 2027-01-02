@@ -30,6 +30,8 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
   let pw2b2FetchRuns = 0;
   let pw2b3FetchRuns = 0;
   let activitiesFetchRuns = 0;
+  let boqFetchRuns = 0;
+  let lessFetchRuns = 0;
   const logoutLink = { href: "/Logout.jsp", title: "Logout" };
   const context = createContext({
     URL,
@@ -61,6 +63,18 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
         run: async () => {
           activitiesFetchRuns += 1;
           return { ok: true, message: "Activities fetch completed." };
+        },
+      },
+      TenddooBoqFetch: {
+        run: async () => {
+          boqFetchRuns += 1;
+          return { ok: true, message: "BOQ fetch completed." };
+        },
+      },
+      TenddooLessFetch: {
+        run: async () => {
+          lessFetchRuns += 1;
+          return { ok: true, message: "Less-5 fetch completed." };
         },
       },
       setTimeout: () => {},
@@ -111,7 +125,7 @@ test("adds the TEGP-inspired LTM actions", async () => {
   assert.equal(nav.tagName, "nav");
   const buttons = nav.children.filter(({ tagName }) => tagName === "button");
   assert.deepEqual(buttons.map(({ textContent }) => textContent), [
-    "PW2B-1", "PW2B-1 Fetch", "PW2B-2", "PW2B-2 Fetch", "PW2B-3", "PW2B-3 Fetch", "Activities", "Activities Fetch", "BOQ", "Less-5", "ReEncrypt", "ReEncrypt Fetch", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
+    "PW2B-1", "PW2B-1 Fetch", "PW2B-2", "PW2B-2 Fetch", "PW2B-3", "PW2B-3 Fetch", "Activities", "Activities Fetch", "BOQ", "BOQ Fetch", "Less-5", "Less-5 Fetch", "ReEncrypt", "ReEncrypt Fetch", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
   ]);
 });
 

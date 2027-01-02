@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Tenddoo",
-    "version": "1.1.17",
+    "version": "1.1.18",
     "description": "Auto fill fields by name, id, or class",
     "permissions": [
         "storage",
@@ -46,9 +46,6 @@
                 "src/content/customerProfileEntry.js",
                 "src/content/ltmProgress.js",
                 "src/content/reEncryptFetch.js",
-                "src/content/footerMenu.js",
-                "src/content/ltmFormPrefetch.js",
-                "src/content/reEncrypt.js",
                 "src/content/pw2b1.js",
                 "src/content/pw2b1Fetch.js",
                 "src/content/pw2b2Fetch.js",
@@ -57,6 +54,11 @@
                 "src/content/pw2b3.js",
                 "src/content/activities.js",
                 "src/content/activitiesFetch.js",
+                "src/content/boqFetch.js",
+                "src/content/lessFetch.js",
+                "src/content/footerMenu.js",
+                "src/content/ltmFormPrefetch.js",
+                "src/content/reEncrypt.js",
                 "src/content/boq.js",
                 "src/content/less.js",
                 "src/content/stopAutomation.js"

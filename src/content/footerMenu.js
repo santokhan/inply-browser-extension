@@ -608,6 +608,30 @@ function createActivitiesFetchButton() {
   });
 }
 
+function createBoqFetchButton() {
+  return createActionButton("BOQ Fetch", async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      if (typeof window.TenddooBoqFetch?.run === "function") {
+        return window.TenddooBoqFetch.run();
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
+    throw new Error("The BOQ fetch workflow is not loaded. Rebuild and reload the extension, then reload this page.");
+  });
+}
+
+function createLessFetchButton() {
+  return createActionButton("Less-5 Fetch", async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      if (typeof window.TenddooLessFetch?.run === "function") {
+        return window.TenddooLessFetch.run();
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
+    throw new Error("The Less-5 fetch workflow is not loaded. Rebuild and reload the extension, then reload this page.");
+  });
+}
+
 function createPassiveFooterButton(label) {
   const button = document.createElement("button");
   button.type = "button";
@@ -1118,7 +1142,9 @@ function addFooterMenu() {
     createActivitiesFetchButton(),
     createFooterDivider(),
     createPassiveFooterButton("BOQ"),
+    createBoqFetchButton(),
     createPassiveFooterButton("Less-5"),
+    createLessFetchButton(),
     createFooterDivider(),
     createPassiveFooterButton("ReEncrypt"),
     createReEncryptFetchButton(),
@@ -1150,6 +1176,7 @@ window.TenddooFooterActions = {
       "inply-boq-current",
       "inply-boq-fill-ltm",
       "inply-boq-reencrypt-pending",
+      "inply-less-reencrypt-pending",
       "inply-ltm-reencrypt-pending",
     ];
     sessionKeys.forEach((key) => window.sessionStorage?.removeItem(key));
