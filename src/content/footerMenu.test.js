@@ -108,7 +108,14 @@ async function injectMenu(
       getElementById: (id) =>
         appended.find((element) => element.id === id && !element.removed) ||
         null,
-      querySelector: () => (loggedIn ? logoutLink : null),
+      querySelector: (selector) => {
+        if (selector === "#tenddoo-footer-menu button[data-footer-map-action]") {
+          return appended.flatMap((element) =>
+            element.children?.flatMap((nav) => nav.children || []) || [],
+          ).find((element) => element.attributes["data-footer-map-action"] === "true") || null;
+        }
+        return loggedIn ? logoutLink : null;
+      },
       querySelectorAll: (selector) => {
         if (selector === 'a[href*="BidFormLTM.jsp"]') {
           return fillLabels.map((label) => {
@@ -287,6 +294,25 @@ test("adds the TEGP-inspired LTM actions", async () => {
       "Stop Automation",
     ],
   );
+});
+
+test("MAP remains disabled outside Tender Preparation", async () => {
+  const page = await injectMenu("www.eprocure.gov.bd", { loggedIn: true });
+  const nav = page.appended[0].children[0];
+  const mapButton = nav.children.find((element) => element.textContent === "MAP");
+
+  assert.equal(mapButton.disabled, true);
+});
+
+test("MAP enables only on Tender Preparation", async () => {
+  const page = await injectMenu("www.eprocure.gov.bd", {
+    loggedIn: true,
+    preparation: true,
+  });
+  const nav = page.appended[0].children[0];
+  const mapButton = nav.children.find((element) => element.textContent === "MAP");
+
+  assert.equal(mapButton.disabled, false);
 });
 
 test("PW2B-2 Fetch button starts the fetch workflow", async () => {

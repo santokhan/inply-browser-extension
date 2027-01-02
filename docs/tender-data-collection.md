@@ -69,6 +69,119 @@ When a notice has multiple tender IDs, each is searched and saved in sequence.
 The final navigation opens the brief for the last ID that was successfully
 collected.
 
+## Common document library mapping
+
+The MAP workflow reads files from `/DocumentBriefcaseSrBean` using the
+`GetDocumentsWithPagingCommon` action. It returns XML in a jqGrid-style
+`<rows>` document. Each `<row>` uses its `id` attribute as the document ID;
+the nested `<cell>` values are positional:
+
+| Cell index | Meaning |
+| --- | --- |
+| 0 | Serial number |
+| 1 | File name |
+| 2 | Description |
+| 3 | Signature/hash |
+| 4 | File size |
+| 5 | Upload date |
+| 6 | Actions |
+
+Example with demo-only values:
+
+```xml
+<rows>
+  <page>1</page>
+  <total>1</total>
+  <records>1</records>
+  <row id="DEMO_DOCUMENT_ID">
+    <cell>1</cell>
+    <cell>DEMO_FILE.pdf</cell>
+    <cell>Demo document</cell>
+    <cell>DEMO_SIGNATURE</cell>
+    <cell>12345</cell>
+    <cell>01/01/2025</cell>
+    <cell>...</cell>
+  </row>
+</rows>
+```
+
+The extension displays these XML rows in its mapping table and uses the row
+`id` as the selected file ID. To map an uploaded file to a tender document
+type, the page provides this form:
+
+```html
+<tr>
+  <input type="hidden" name="maplotid" id="maplotid" value="null">
+  <td class="t-align-center ff" id="trMapBtn">
+    <select name="manDocId" class="formTxtBox_1" id="manDocId">
+      <option value="1926808">Valid Trade License</option>
+      <option value="1926809">Valid TIN Certificate</option>
+      <option value="1926810">VAT Registration Certificate</option>
+      <option value="1926811">Documentary evidence of adequacy of liquid assets</option>
+      <option value="0">Other</option>
+    </select>
+    <label class="formBtn_1">
+      <input type="button" name="btnMap" id="btnMap" value="Map"
+        onclick="return mapDocumentData();">
+    </label>
+  </td>
+</tr>
+```
+
+The MAP dialog discovers the Tenderer Information Form's
+`TendererFormDocMapLTM.jsp` link and parses its page with `DOMParser`. It finds
+the `form#form1` controls `#maplotid`, `#manDocId`, and `#btnMap`, then reads
+the actual `manDocId` options. XML file rows are grouped into accordions for
+Unassigned and each document type. Select multiple files, choose a destination
+type, and use **Assign selected**; **Clear assignment** returns selected files
+to Unassigned. The summary and accordion headings show selection and assignment
+counts.
+
+On Apply, each file assigned to a document type is submitted as an individual
+credentialed form-encoded POST to the Tenderer Information Map page. The
+captured request shape is:
+
+```text
+POST /tenderer/TendererFormDocMapLTM.jsp
+  ?btnMap=Map
+  &tenderId=DEMO_TENDER
+  &formId=DEMO_FORM
+  &docIds=DEMO_DOCUMENT_ID
+
+Content-Type: application/x-www-form-urlencoded
+
+maplotid=null&manDocId=DEMO_DOCUMENT_TYPE_ID&formId=DEMO_FORM&tenderId=DEMO_TENDER
+```
+
+The server responds with a redirect (observed status `302`). The extension
+follows it, reports submitted requests, and saves the file-to-document-type
+assignments locally. Verify the resulting mapping in **View Mapped Documents**;
+if a later request fails in a multi-file Apply, earlier requests may already
+have been submitted.
+
+On Tender Preparation, each saved form has its own Map link. For example, the
+Tenderer Information Form row links to both its mapping page and its mapped
+documents view:
+
+```html
+<a href="TendererFormDocMapLTM.jsp?tenderId=DEMO_TENDER&amp;formId=DEMO_FORM&amp;lotId=null">Map</a>
+<a href="ViewMappedDocLTM.jsp?tenderId=DEMO_TENDER&amp;formId=DEMO_FORM" target="_blank">View</a>
+```
+
+The mapper should discover the `TendererFormDocMapLTM.jsp` link from the
+relevant form row in Tender Preparation and use its URL as-is. The mapping page
+is specific to a tender form, while the MAP dialog's file-to-document-type
+assignments are reusable across tenders.
+Submitting the mapping form reaches this endpoint:
+
+```text
+/tenderer/TendererFormDocMapLTM.jsp?tenderId=DEMO_TENDER&formId=DEMO_FORM&msg=1&lotId=null&val=mapped
+```
+
+The `val=mapped` route is associated with the submitted mapping flow. Saved
+assignments include the file signature, file name, and serial number so they
+can be matched against the XML file list on a later MAP fetch.
+
 ## Tenderer profile detail routes
 
 Business collection fetches the registration, company, personal, and bank detail

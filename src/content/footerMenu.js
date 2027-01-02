@@ -354,6 +354,11 @@ function syncFooterProcessAvailability() {
     const label = String(button.innerText || button.textContent || "").trim();
     button.disabled = !available.has(label);
   });
+
+  const mapButton = document.querySelector(
+    "#tenddoo-footer-menu button[data-footer-map-action]",
+  );
+  if (mapButton) mapButton.disabled = !onPreparation;
 }
 
 function startBoqFromLtmQueue() {
@@ -598,47 +603,487 @@ function createPW2B2FetchButton() {
   });
 }
 
-function createMapButton() {
-  return createActionButton("MAP", async () => {
-    const control = findNativeMapControl();
-    if (!control)
-      throw new Error("No native MAP control was found on this e-GP page.");
-    control.scrollIntoView?.({
-      behavior: "auto",
-      block: "center",
-      inline: "center",
-    });
-    control.focus?.({ preventScroll: true });
-    control.click();
-    return { ok: true, message: "Started the native e-GP document map." };
+async function fetchCommonDocLibrary() {
+  const mapPage = await fetchTendererInformationMapPage();
+  const destination = new URL("/DocumentBriefcaseSrBean", window.location.href);
+  destination.search = new URLSearchParams({
+    work: "fetchunmapped",
+    action: "GetDocumentsWithPagingCommon",
+    type: "unmap",
+    _search: "false",
+    nd: String(Date.now()),
+    rows: "45",
+    page: "1",
+    sidx: "",
+    sord: "asc",
+  }).toString();
+
+  const response = await fetch(destination.href, {
+    credentials: "include",
+    cache: "no-store",
   });
+  if (!response.ok) throw new Error(`Could not fetch unmapped files (HTTP ${response.status}).`);
+
+  const xml = await response.text();
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error("The unmapped files response was not valid XML.");
+
+  const files = Array.from(doc.querySelectorAll("row"))
+    .map((row) => {
+      const cells = row.querySelectorAll("cell");
+      const fileName = String(cells[1]?.textContent || "").replace(/\s+/g, " ").trim();
+      const id = String(row.getAttribute("id") || "").trim();
+      if (!id || !fileName) return null;
+      return {
+        id,
+        serial: String(cells[0]?.textContent || "").trim(),
+        fileName,
+        signature: String(cells[3]?.textContent || "").trim(),
+      };
+    })
+    .filter(Boolean);
+
+  const data = { files, documentTypes: mapPage.documentTypes, mapPage };
+  window.TenddooCommonDocLib = data;
+  await openCommonDocLibraryDialog(data);
+  return {
+    ok: true,
+    fileCount: files.length,
+    message: `Read ${files.length} common document library file${files.length === 1 ? "" : "s"}.`,
+  };
 }
 
-function findNativeMapControl() {
-  const controls = [
-    ...document.querySelectorAll(
-      'input[type="button"], input[type="submit"], button, a, [role="button"]',
-    ),
-  ].filter((element) => !element.closest("#tenddoo-footer-menu"));
-  return (
-    controls.find((element) => {
-      const labels = [
-        element.value,
-        element.textContent,
-        element.title,
-        element.getAttribute("aria-label"),
-        element.getAttribute("onclick"),
-        element.getAttribute("href"),
-      ]
-        .filter(Boolean)
-        .map((value) => String(value).replace(/\s+/g, " ").trim());
-      return labels.some(
-        (label) =>
-          /^(?:map|run\s+map(?:-?[12])?|map\s*-?[12])$/i.test(label) ||
-          /TendererFormDocMap(?:LTM)?/i.test(label),
+window.TenddooCommonDocLibFetch = { run: fetchCommonDocLibrary };
+
+async function fetchTendererInformationMapPage() {
+  const link = Array.from(document.querySelectorAll('a[href*="TendererFormDocMapLTM.jsp"]'))
+    .find((anchor) => /tenderer information form|e-?pw2b-?2/i.test(anchor.closest("tr")?.textContent || ""));
+  if (!link) throw new Error("Open Tender Preparation with the Tenderer Information Form row before applying assignments.");
+
+  const destination = new URL(link.getAttribute("href"), window.location.href);
+  if (destination.origin !== window.location.origin || destination.pathname !== "/tenderer/TendererFormDocMapLTM.jsp") {
+    throw new Error("The Tenderer Information Form Map link is not a valid eProcure page.");
+  }
+
+  const response = await fetch(destination.href, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`Could not fetch the Tenderer Information Form Map page (HTTP ${response.status}).`);
+
+  const html = await response.text();
+  const finalUrl = new URL(response.url || destination.href, destination.href);
+  if (finalUrl.origin !== destination.origin || finalUrl.pathname !== destination.pathname) {
+    throw new Error("eProcure redirected the Map request away from the Tenderer Information Form page. Confirm your session and try again.");
+  }
+
+  const mapDocument = new DOMParser().parseFromString(html, "text/html");
+  if (!mapDocument.body?.textContent?.trim()) {
+    throw new Error("The Tenderer Information Form Map page returned an empty response.");
+  }
+
+  const mapForm = mapDocument.querySelector("form#form1") || mapDocument.querySelector("form");
+  const mapLotField = mapDocument.querySelector('input[name="maplotid"]#maplotid');
+  const mapDocumentType = mapDocument.querySelector('select[name="manDocId"]#manDocId');
+  const mapButton = mapDocument.querySelector('input[name="btnMap"]#btnMap');
+  const missingControls = [
+    !mapForm && "form",
+    !mapLotField && "maplotid",
+    !mapDocumentType && "manDocId",
+    !mapButton && "Map button",
+  ].filter(Boolean);
+  if (missingControls.length) {
+    throw new Error(`Tenderer Information Form Map page is missing ${missingControls.join(", ")}.`);
+  }
+  const documentTypes = Array.from(mapDocumentType.options)
+    .map((option) => ({
+      id: option.value.trim(),
+      label: String(option.textContent || "").replace(/\s+/g, " ").trim(),
+    }))
+    .filter((option) => option.id && option.label);
+  if (!documentTypes.length) throw new Error("The Map page document-type selector has no options.");
+
+  window.TenddooTendererInformationMap = {
+    url: destination.href,
+    title: mapDocument.title,
+    formFields: Array.from(mapDocument.querySelectorAll("form input, form select, form textarea"))
+      .map((field) => ({ name: field.name, id: field.id, type: field.type || field.tagName.toLowerCase() })),
+  };
+  return { url: destination.href, document: mapDocument, documentTypes };
+}
+
+async function openCommonDocLibraryDialog(data) {
+  const assignmentKey = "tenddooCommonDocumentAssignments";
+  const stored = await chrome.storage.local.get(assignmentKey);
+  const assignments = stored?.[assignmentKey] || {};
+  document.getElementById("tenddoo-common-doc-dialog")?.remove();
+
+  const dialog = document.createElement("section");
+  dialog.id = "tenddoo-common-doc-dialog";
+  dialog.className = "tenddoo-ltm-editor-dialog tenddoo-common-doc-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", "Common document library");
+
+  const header = document.createElement("div");
+  header.className = "tenddoo-ltm-editor-header";
+  const title = document.createElement("strong");
+  title.textContent = "Common Document Library";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "×";
+  close.title = "Close";
+  close.addEventListener("click", () => dialog.remove());
+  header.append(title, close);
+
+  const body = document.createElement("div");
+  body.className = "tenddoo-ltm-editor-body tenddoo-common-doc-body";
+
+  const status = document.createElement("p");
+  status.className = "tenddoo-common-doc-status";
+  status.setAttribute("role", "status");
+  const selectionSummary = document.createElement("div");
+  selectionSummary.className = "tenddoo-common-doc-summary";
+  selectionSummary.setAttribute("aria-live", "polite");
+  const assignmentControls = document.createElement("div");
+  assignmentControls.className = "tenddoo-common-doc-controls";
+  const typeSelect = document.createElement("select");
+  typeSelect.setAttribute("aria-label", "Assign selected files to document type");
+  const typePlaceholder = document.createElement("option");
+  typePlaceholder.value = "";
+  typePlaceholder.textContent = "Choose document type";
+  typeSelect.append(typePlaceholder);
+  for (const documentType of data.documentTypes) {
+    const option = document.createElement("option");
+    option.value = documentType.id;
+    option.textContent = documentType.label;
+    typeSelect.append(option);
+  }
+  const assignSelected = document.createElement("button");
+  assignSelected.type = "button";
+  assignSelected.textContent = "Assign selected";
+  assignSelected.disabled = true;
+  const unassignSelected = document.createElement("button");
+  unassignSelected.type = "button";
+  unassignSelected.textContent = "Clear assignment";
+  unassignSelected.disabled = true;
+  assignmentControls.append(typeSelect, assignSelected, unassignSelected);
+  const groups = document.createElement("div");
+  groups.className = "tenddoo-common-doc-groups";
+  body.append(status, selectionSummary, assignmentControls);
+  const rows = [];
+  let apply;
+  const updateSelectionSummary = () => {
+    const selectedByType = new Map(data.documentTypes.map(({ id }) => [id, 0]));
+    const assignedByType = new Map(data.documentTypes.map(({ id }) => [id, 0]));
+    let selectedCount = 0;
+    let selectedUnassignedCount = 0;
+    let assignedCount = 0;
+    let unassignedCount = 0;
+    for (const { checkbox, assignedTypeId } of rows) {
+      if (assignedTypeId && assignedByType.has(assignedTypeId)) {
+        assignedByType.set(assignedTypeId, assignedByType.get(assignedTypeId) + 1);
+        assignedCount += 1;
+      } else {
+        unassignedCount += 1;
+      }
+      if (checkbox.checked) {
+        selectedCount += 1;
+        if (assignedTypeId && selectedByType.has(assignedTypeId)) {
+          selectedByType.set(assignedTypeId, selectedByType.get(assignedTypeId) + 1);
+        } else {
+          selectedUnassignedCount += 1;
+        }
+      }
+    }
+
+    selectionSummary.replaceChildren();
+    const total = document.createElement("strong");
+    total.textContent = `Selected: ${selectedCount} · Assigned: ${assignedCount} · Unassigned: ${unassignedCount}`;
+    selectionSummary.append(total);
+    for (const documentType of data.documentTypes) {
+      const count = document.createElement("span");
+      count.className = "tenddoo-common-doc-count";
+      count.textContent = `${documentType.label}: ${selectedByType.get(documentType.id)} selected`;
+      selectionSummary.append(count);
+    }
+    const unassigned = document.createElement("span");
+    unassigned.className = "tenddoo-common-doc-count tenddoo-common-doc-count-unassigned";
+    unassigned.textContent = `Unassigned: ${selectedUnassignedCount} selected`;
+    selectionSummary.append(unassigned);
+
+    assignSelected.disabled = !selectedCount || !typeSelect.value;
+    unassignSelected.disabled = !selectedCount;
+    if (apply) apply.disabled = !rows.some(({ assignedTypeId }) => assignedTypeId);
+  };
+  const renderGroups = (openGroupId) => {
+    const previouslyOpen = new Set(
+      Array.from(groups.children)
+        .filter((group) => group.open)
+        .map((group) => group.dataset.typeId),
+    );
+    if (!groups.children.length) previouslyOpen.add("");
+    groups.replaceChildren();
+    const definitions = [
+      { id: "", label: "Unassigned" },
+      ...data.documentTypes.map(({ id, label }) => ({ id, label })),
+    ];
+
+    for (const definition of definitions) {
+      const groupRows = rows.filter((row) => row.assignedTypeId === definition.id);
+      const details = document.createElement("details");
+      details.className = "tenddoo-common-doc-group";
+      details.dataset.typeId = definition.id;
+      details.open = definition.id === openGroupId || previouslyOpen.has(definition.id);
+      const summary = document.createElement("summary");
+      summary.textContent = `${definition.label} (${groupRows.length})`;
+      details.append(summary);
+
+      if (groupRows.length) {
+        const table = document.createElement("table");
+        table.className = "tenddoo-common-doc-table";
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        for (const label of ["Select", "SL", "File name"]) {
+          const th = document.createElement("th");
+          th.textContent = label;
+          headerRow.append(th);
+        }
+        thead.append(headerRow);
+        const tbody = document.createElement("tbody");
+        for (const row of groupRows) tbody.append(row.element);
+        table.append(thead, tbody);
+        details.append(table);
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "tenddoo-common-doc-group-empty";
+        empty.textContent = "No files assigned.";
+        details.append(empty);
+      }
+      groups.append(details);
+    }
+  };
+
+  if (!data.files.length) {
+    const empty = document.createElement("p");
+    empty.className = "tenddoo-common-doc-empty";
+    empty.textContent = "No uploaded files were found.";
+    body.append(empty);
+  } else {
+    for (const file of data.files) {
+      const row = document.createElement("tr");
+      const checkboxCell = document.createElement("td");
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = file.id;
+      checkbox.setAttribute("aria-label", `Select file ${file.serial}: ${file.fileName}`);
+      checkboxCell.append(checkbox);
+
+      const serialCell = document.createElement("td");
+      serialCell.textContent = file.serial;
+      const nameCell = document.createElement("td");
+      nameCell.textContent = file.fileName;
+      row.append(checkboxCell, serialCell, nameCell);
+
+      const assignmentKeyForFile = file.signature
+        ? `signature:${file.signature.toLowerCase()}`
+        : `name:${file.fileName.trim().toLowerCase()}`;
+      const savedEntry = Object.entries(assignments).find(([key, value]) =>
+        key === assignmentKeyForFile
+        || (value?.signature && value.signature.toLowerCase() === String(file.signature || "").toLowerCase())
+        || (value?.fileName && value.fileName.trim().toLowerCase() === file.fileName.trim().toLowerCase())
+        || (value?.serial && value.serial === file.serial),
       );
-    }) || null
-  );
+      const saved = savedEntry?.[1];
+      const savedType = data.documentTypes.find((type) =>
+        type.id === saved?.documentTypeId
+        || type.id === savedEntry?.[0]
+        || type.label === saved?.documentType,
+      );
+      const rowData = { file, checkbox, element: row, assignedTypeId: savedType?.id || "" };
+      rows.push(rowData);
+      checkbox.addEventListener("change", () => {
+        updateSelectionSummary();
+      });
+    }
+    body.append(groups);
+    renderGroups();
+  }
+  typeSelect.addEventListener("change", updateSelectionSummary);
+  assignSelected.addEventListener("click", () => {
+    const typeId = typeSelect.value;
+    if (!typeId) return;
+    for (const row of rows) {
+      if (row.checkbox.checked) {
+        row.assignedTypeId = typeId;
+        row.checkbox.checked = false;
+      }
+    }
+    typeSelect.value = "";
+    renderGroups(typeId);
+    updateSelectionSummary();
+    status.textContent = "You have unapplied file assignments.";
+    status.dataset.state = "pending";
+  });
+  unassignSelected.addEventListener("click", () => {
+    for (const row of rows) {
+      if (row.checkbox.checked) {
+        row.assignedTypeId = "";
+        row.checkbox.checked = false;
+      }
+    }
+    renderGroups("");
+    updateSelectionSummary();
+    status.textContent = "You have unapplied file assignments.";
+    status.dataset.state = "pending";
+  });
+  body._fileRows = rows;
+  updateSelectionSummary();
+
+  const footer = document.createElement("div");
+  footer.className = "tenddoo-ltm-editor-footer";
+  apply = document.createElement("button");
+  apply.type = "button";
+  apply.textContent = "Apply";
+  apply.disabled = !rows.some(({ assignedTypeId }) => assignedTypeId);
+  apply.addEventListener("click", async () => {
+    apply.disabled = true;
+    for (const { checkbox } of rows) {
+      checkbox.disabled = true;
+    }
+    typeSelect.disabled = true;
+    assignSelected.disabled = true;
+    unassignSelected.disabled = true;
+    status.textContent = "Submitting file assignments...";
+    status.dataset.state = "pending";
+    let submittedCount = 0;
+
+    try {
+      const assignedRows = rows.filter(({ assignedTypeId }) => assignedTypeId);
+      if (!assignedRows.length) {
+        throw new Error("Assign at least one file to a document type.");
+      }
+      const mapPage = await fetchTendererInformationMapPage();
+      const mapSelections = [];
+      const mapForm = mapPage.document.querySelector("form#form1") || mapPage.document.querySelector("form");
+      const mapLotField = mapPage.document.querySelector('input[name="maplotid"]#maplotid');
+      const mapDocumentType = mapPage.document.querySelector('select[name="manDocId"]#manDocId');
+      const mapButton = mapPage.document.querySelector('input[name="btnMap"]#btnMap');
+      if (!mapForm || !mapLotField || !mapDocumentType || !mapButton) {
+        throw new Error("Could not find the Tenderer Information Map form controls.");
+      }
+      const mapUrl = new URL(mapPage.url);
+      const tenderId = mapUrl.searchParams.get("tenderId");
+      const formId = mapUrl.searchParams.get("formId");
+      if (!tenderId || !formId) {
+        throw new Error("The Tenderer Information Map link is missing tenderId or formId.");
+      }
+
+      for (const { file, assignedTypeId } of assignedRows) {
+        const documentType = mapPage.documentTypes.find((option) => option.id === assignedTypeId);
+        if (!documentType) {
+          throw new Error("A file assignment uses a document type that is no longer available. Reopen the MAP dialog and try again.");
+        }
+        mapDocumentType.value = documentType.id;
+        const requestUrl = new URL(mapUrl.href);
+        requestUrl.search = new URLSearchParams({
+          btnMap: mapButton.value,
+          tenderId,
+          formId,
+          docIds: file.id,
+        }).toString();
+        const requestBody = new URLSearchParams({
+          maplotid: mapLotField.value,
+          manDocId: documentType.id,
+          formId,
+          tenderId,
+        });
+        const response = await fetch(requestUrl.href, {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: requestBody.toString(),
+        });
+        if (!response.ok) {
+          throw new Error(`Mapping "${file.fileName}" failed (HTTP ${response.status}).`);
+        }
+        const finalUrl = new URL(response.url || requestUrl.href, requestUrl.href);
+        if (finalUrl.origin !== mapUrl.origin || /login/i.test(finalUrl.pathname)) {
+          throw new Error("eProcure redirected the Map submission to a login page. Confirm your session and try again.");
+        }
+        if (!response.redirected) {
+          throw new Error(`The Map request for "${file.fileName}" did not return the expected redirect.`);
+        }
+        submittedCount += 1;
+        mapSelections.push({
+          documentTypeId: documentType.id,
+          documentType: documentType.label,
+          fileId: file.id,
+          fileName: file.fileName,
+          formData: Array.from(requestBody.entries()),
+          responseUrl: finalUrl.href,
+        });
+      }
+      window.TenddooCommonDocMapSelections = mapSelections;
+
+      const next = { ...assignments };
+      for (const file of data.files) {
+        for (const [key, saved] of Object.entries(next)) {
+          if ((saved?.signature && saved.signature.toLowerCase() === String(file.signature || "").toLowerCase())
+            || (saved?.fileName && saved.fileName.trim().toLowerCase() === file.fileName.trim().toLowerCase())
+            || (saved?.serial && saved.serial === file.serial)) {
+            delete next[key];
+          }
+        }
+      }
+      for (const { file, assignedTypeId } of assignedRows) {
+        const documentType = data.documentTypes.find((option) => option.id === assignedTypeId);
+        const key = file.signature
+          ? `signature:${file.signature.toLowerCase()}`
+          : `name:${file.fileName.trim().toLowerCase()}`;
+        next[key] = {
+          documentTypeId: documentType.id,
+          documentType: documentType.label,
+          signature: file.signature,
+          fileName: file.fileName,
+          serial: file.serial,
+        };
+      }
+      await chrome.storage.local.set({ [assignmentKey]: next });
+      status.textContent = `Submitted ${mapSelections.length} mapping request${mapSelections.length === 1 ? "" : "s"} and saved the assignments. Verify the result in View Mapped Documents.`;
+      status.dataset.state = "saved";
+    } catch (error) {
+      const partialMessage = submittedCount
+        ? ` ${submittedCount} earlier mapping request${submittedCount === 1 ? " was" : "s were"} submitted; verify those files before retrying.`
+        : "";
+      status.textContent = `${error?.message || "Could not apply file assignments."}${partialMessage}`;
+      status.dataset.state = "error";
+    } finally {
+      apply.disabled = !rows.some(({ assignedTypeId }) => assignedTypeId);
+      typeSelect.disabled = false;
+      for (const { checkbox } of rows) {
+        checkbox.disabled = false;
+      }
+      updateSelectionSummary();
+    }
+  });
+  footer.append(apply);
+
+  dialog.append(header, body, footer);
+  document.documentElement.append(dialog);
+  enableDialogDragging(dialog, header);
+}
+
+function createMapButton() {
+  const button = createActionButton("MAP", async () => {
+    if (typeof window.TenddooCommonDocLibFetch?.run !== "function") {
+      throw new Error("The common document library fetch workflow is not ready. Reload the page and try again.");
+    }
+    return window.TenddooCommonDocLibFetch.run();
+  });
+  button.setAttribute("data-footer-map-action", "true");
+  button.disabled = true;
+  return button;
 }
 
 function createFooterDivider() {

@@ -64,6 +64,168 @@
   font: 13px Arial, sans-serif;
 }
 
+.tenddoo-common-doc-dialog {
+  width: min(920px, calc(100vw - 24px));
+}
+
+.tenddoo-common-doc-body {
+  overflow-x: auto;
+}
+
+.tenddoo-common-doc-summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 8%);
+  background: #f8fafc;
+  color: #374151;
+  font-size: 12px;
+}
+
+.tenddoo-common-doc-summary strong {
+  margin-right: 3px;
+  color: #1f2937;
+}
+
+.tenddoo-common-doc-count {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: #e8f0e2;
+  color: #355b1d;
+  white-space: nowrap;
+}
+
+.tenddoo-common-doc-count-unassigned {
+  background: #fff1d6;
+  color: #8a4b08;
+}
+
+.tenddoo-common-doc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.tenddoo-common-doc-controls select {
+  flex: 1 1 220px;
+  min-width: 190px;
+  padding: 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+}
+
+.tenddoo-common-doc-controls button {
+  padding: 7px 10px;
+  border: 1px solid #527e2c;
+  border-radius: 6px;
+  color: #fff;
+  background: #6a9d3c;
+  cursor: pointer;
+}
+
+.tenddoo-common-doc-controls button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tenddoo-common-doc-group {
+  margin: 0 0 7px;
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.tenddoo-common-doc-group > summary {
+  padding: 9px 10px;
+  color: #355b1d;
+  background: #f8fafc;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tenddoo-common-doc-group[open] > summary {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.tenddoo-common-doc-group-empty {
+  margin: 0;
+  padding: 10px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.tenddoo-common-doc-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  color: #374151;
+  font-size: 12px;
+}
+
+.tenddoo-common-doc-table th,
+.tenddoo-common-doc-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tenddoo-common-doc-table th:first-child,
+.tenddoo-common-doc-table td:first-child,
+.tenddoo-common-doc-table th:nth-child(2),
+.tenddoo-common-doc-table td:nth-child(2) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.tenddoo-common-doc-table th {
+  color: #527e2c;
+  font-weight: 700;
+}
+
+.tenddoo-common-doc-table input[type="checkbox"] {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+}
+
+.tenddoo-common-doc-status {
+  min-height: 16px;
+  margin: 0 0 4px;
+  color: #527e2c;
+  font-size: 12px;
+}
+
+.tenddoo-common-doc-status:empty {
+  display: none;
+}
+
+.tenddoo-common-doc-status[data-state="error"] {
+  color: #b91c1c;
+}
+
+.tenddoo-common-doc-empty {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+  color: #6b7280;
+  text-align: center;
+}
+
 .tenddoo-ltm-editor-header {
   display: flex;
   align-items: center;
