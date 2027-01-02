@@ -85,6 +85,18 @@
     if (link.nextElementSibling?.classList.contains("tenddoo-ltm-progress")) {
       link.nextElementSibling.remove();
     }
+    const row = link.closest("tr");
+    for (const editLink of row?.querySelectorAll("a") || []) {
+      const action = new URL(editLink.href, window.location.href).searchParams.get("action");
+      if (action === "Edit" || /^edit$/i.test(clean(editLink.textContent))) {
+        editLink.hidden = true;
+        const separator = editLink.nextSibling;
+        if (separator?.nodeType === 3) {
+          separator.textContent = separator.textContent.replace(/^\s*\|\s*/, "");
+          if (!separator.textContent.trim()) separator.remove();
+        }
+      }
+    }
     const label = document.createElement("b");
     label.textContent = "Encrypted";
     link.replaceWith(label);
