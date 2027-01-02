@@ -62,6 +62,7 @@
     const pairs = [];
     for (const element of Array.from(form.elements || [])) {
       if (!element.name || element.disabled || /^(button|submit|reset|file|image)$/i.test(element.type)) continue;
+      if (action && element.name === "action") continue;
       if (/^(checkbox|radio)$/i.test(element.type) && !element.checked) continue;
       if (element.tagName === "SELECT") {
         [...element.options].filter((option) => option.selected)
@@ -72,9 +73,68 @@
     return new URLSearchParams(pairs);
   }
 
-  function findEncryptLink() {
+  function componentRows(doc) {
+    const rows = new Map();
+    for (const field of doc.querySelectorAll(
+      'input[id^="row"][id*="_"], input[name^="row"][name*="_"], select[id^="row"][id*="_"], select[name^="row"][name*="_"], textarea[id^="row"][id*="_"], textarea[name^="row"][name*="_"]',
+    )) {
+      const id = /^row\d+_\d+_\d+$/.test(field.id) ? field.id
+        : /^row\d+_\d+_\d+$/.test(field.name) ? field.name
+          : "";
+      if (!id) continue;
+      const current = rows.get(id);
+      if (!current || field.tagName === "INPUT") rows.set(id, { id, element: field });
+    }
+    return [...rows.values()];
+  }
+
+  function setComponentValue(doc, field, value) {
+    if (field.tagName !== "SELECT") {
+      field.value = value;
+      return;
+    }
+    const stringValue = String(value ?? "");
+    const normalize = (candidate) => clean(candidate).toLowerCase();
+    let option = [...field.options].find((candidate) =>
+      candidate.value === stringValue
+      || normalize(candidate.label || candidate.textContent) === normalize(stringValue),
+    );
+    if (!option) {
+      option = doc.createElement("option");
+      option.value = stringValue;
+      option.textContent = stringValue;
+      field.append(option);
+    }
+    [...field.options].forEach((candidate) => { candidate.selected = candidate === option; });
+  }
+
+  function setEncryptedComponent(doc, field, componentId, value) {
+    const form = field.form;
+    const name = field.name || componentId;
+    if (field.tagName !== "SELECT") {
+      if (!field.name) field.name = name;
+      field.value = value;
+    } else {
+      const hidden = doc.createElement("input");
+      hidden.type = "hidden";
+      hidden.id = componentId;
+      hidden.name = name;
+      hidden.value = value;
+      field.removeAttribute("id");
+      field.removeAttribute("name");
+      form.appendChild(hidden);
+    }
+    for (const control of Array.from(form.elements || [])) {
+      if (control !== field && control.tagName === "SELECT" && control.name === name) {
+        control.removeAttribute("name");
+      }
+    }
+  }
+
+  function findEncryptLink(formId) {
     return [...document.querySelectorAll('a[href*="BidFormLTM.jsp"][href*="action=Encrypt"]')]
-      .find((link) => !link.closest("#tenddoo-footer-menu"));
+      .find((link) => !link.closest("#tenddoo-footer-menu")
+        && (!formId || new URL(link.href, window.location.href).searchParams.get("formId") === String(formId)));
   }
 
   function markEncrypted(formId) {
@@ -104,23 +164,26 @@
 
   async function serverConfirmsEncrypted(formId, tenderId) {
     const preparationUrl = `${window.location.pathname}?tab=4&tenderId=${encodeURIComponent(tenderId || "")}`;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 15; attempt += 1) {
       if (attempt) await new Promise((resolve) => setTimeout(resolve, 500));
       const preparation = await request(preparationUrl);
       const doc = new DOMParser().parseFromString(preparation.body, "text/html");
       const link = [...doc.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
         .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
-      const rowText = clean(link?.closest("tr")?.textContent);
-      if (/\bencrypted\b/i.test(rowText) && !/\bencrypt\b/i.test(rowText)) return true;
+      const row = link?.closest("tr");
+      const rowText = clean(row?.textContent);
+      const hasEncryptAction = [...(row?.querySelectorAll('a[href*="BidFormLTM.jsp"]') || [])]
+        .some((candidate) => new URL(candidate.href, window.location.href).searchParams.get("action") === "Encrypt");
+      if (/\bencrypted\b/i.test(rowText) && !hasEncryptAction) return true;
     }
     return false;
   }
 
-  async function run() {
+  async function run(requestedFormId) {
     if (running) return { ok: false, message: "ReEncrypt Fetch is already running." };
     running = true;
     try {
-      const link = findEncryptLink();
+      const link = findEncryptLink(requestedFormId);
       if (!link) throw new Error("No Encrypt link was found on Tender Preparation.");
       const password = await getPassword();
       const encryptedPage = await request(link.href);
@@ -130,14 +193,17 @@
       const formId = new URL(link.href).searchParams.get("formId");
       window.TenddooLtmProgress?.setFinal(formId, 3);
       const token = await verifyPassword(encryptedPage.body, password);
-      const rows = [...doc.querySelectorAll('input[id^="row"][id*="_"]')]
-        .filter((field) => /^row\d+_\d+_\d+$/.test(field.id));
+      const rows = componentRows(doc);
       if (!rows.length) throw new Error("No encrypted form data was found.");
 
       const decryptedResponse = await request("/DecryptionServlet", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" },
-        body: JSON.stringify(rows.map((row) => ({ componentId: row.id, componentData: row.value, componentType: "idcombodetail" }))),
+        body: JSON.stringify(rows.map(({ id, element }) => ({
+          componentId: id,
+          componentData: element.value,
+          componentType: "idcombodetail",
+        }))),
       });
       let decryptedPayload;
       try {
@@ -149,9 +215,10 @@
       if (!decrypted.length) {
         throw new Error(`DecryptionServlet did not return form data: ${clean(decryptedResponse.body).slice(0, 180)}`);
       }
+      const rowsById = new Map(rows.map((row) => [row.id, row]));
       decrypted.forEach((item) => {
-        const row = doc.getElementById(item.componentId);
-        if (row) row.value = item.componentData;
+        const row = rowsById.get(item.componentId);
+        if (row) setComponentValue(doc, row.element, item.componentData);
       });
       window.TenddooLtmProgress?.setFinal(formId, 4);
 
@@ -170,29 +237,20 @@
         headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" },
         body: JSON.stringify({
           tenderId: doc.getElementById("hdnTenderId")?.value || "",
-          formData: rows.map((row) => ({ datatypeId: row.id, datatypeData: row.value || "I Agree" })),
+          formData: rows.map(({ id, element }) => ({ datatypeId: id, datatypeData: element.value || "I Agree" })),
         }),
       });
       const encryptedJson = JSON.parse(encryptedResponse.body);
       const encrypted = encryptedJson?.response?.JsonData || encryptedJson?.JsonData || [];
       if (!Array.isArray(encrypted) || !encrypted.length) throw new Error("EncryptionBidServlet did not return encrypted form data.");
       encrypted.forEach((item) => {
-        const row = doc.getElementById(item.datatypeId);
-        if (row) row.value = item.datatypeData;
+        const row = rowsById.get(item.datatypeId);
+        if (row) setEncryptedComponent(doc, row.element, row.id, item.datatypeData);
       });
-      let actionField = doc.getElementById("action") || doc.querySelector('input[name="action"]');
-      if (!actionField) {
-        actionField = doc.createElement("input");
-        actionField.type = "hidden";
-        actionField.id = "action";
-        actionField.name = "action";
-        form.appendChild(actionField);
-      }
-      actionField.value = "Encrypt And Save";
       const saved = await request(new URL(form.getAttribute("action") || "/GetBidDataLTM.jsp", link.href), {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: formPairs(form, null),
+        body: formPairs(form, "Encrypt And Save"),
       });
       if (!saved.response.ok) throw new Error(`Encrypt And Save form submission returned HTTP ${saved.response.status}.`);
       const confirmed = await serverConfirmsEncrypted(formId, doc.getElementById("hdnTenderId")?.value || "");

@@ -27,6 +27,7 @@ function createElement(tagName) {
 async function injectMenu(hostname, { loggedIn = false } = {}) {
   const appended = [];
   let observerCallback;
+  let pw2b2FetchRuns = 0;
   const logoutLink = { href: "/Logout.jsp", title: "Logout" };
   const context = createContext({
     URL,
@@ -40,6 +41,12 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
         invoke: async (action, payload) => {
           context.invokedActions.push([action, payload]);
           return { ok: true };
+        },
+      },
+      TenddooPw2b2Fetch: {
+        run: async () => {
+          pw2b2FetchRuns += 1;
+          return { ok: true, message: "PW2B-2 fetch completed." };
         },
       },
       setTimeout: () => {},
@@ -66,6 +73,7 @@ async function injectMenu(hostname, { loggedIn = false } = {}) {
   return {
     appended,
     invokedActions: context.invokedActions,
+    getPw2b2FetchRuns: () => pw2b2FetchRuns,
     setLoggedIn(value) {
       loggedIn = value;
       observerCallback();
@@ -87,8 +95,18 @@ test("adds the TEGP-inspired LTM actions", async () => {
   assert.equal(nav.tagName, "nav");
   const buttons = nav.children.filter(({ tagName }) => tagName === "button");
   assert.deepEqual(buttons.map(({ textContent }) => textContent), [
-    "PW2B-1", "PW2B-1 Fetch", "PW2B-2", "PW2B-3", "Activities", "BOQ", "Less-5", "ReEncrypt", "ReEncrypt Fetch", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
+    "PW2B-1", "PW2B-1 Fetch", "PW2B-2", "PW2B-2 Fetch", "PW2B-3", "Activities", "BOQ", "Less-5", "ReEncrypt", "ReEncrypt Fetch", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
   ]);
+});
+
+test("PW2B-2 Fetch button starts the fetch workflow", async () => {
+  const page = await injectMenu("www.eprocure.gov.bd", { loggedIn: true });
+  const nav = page.appended[0].children[0];
+  const button = nav.children.find((element) => element.textContent === "PW2B-2 Fetch");
+
+  await button.handlers.click({ preventDefault() {} });
+
+  assert.equal(page.getPw2b2FetchRuns(), 1);
 });
 
 test("shows the menu when the Logout link appears and removes it when it disappears", async () => {

@@ -455,6 +455,15 @@ function createPW2B2Button() {
   return createPassiveFooterButton("PW2B-2");
 }
 
+function createPW2B2FetchButton() {
+  return createActionButton("PW2B-2 Fetch", async () => {
+    if (typeof window.TenddooPw2b2Fetch?.run !== "function") {
+      throw new Error("The PW2B-2 fetch workflow is not ready yet. Reload the page and try again.");
+    }
+    return window.TenddooPw2b2Fetch.run();
+  });
+}
+
 function createMapButton() {
   return createActionButton("MAP", async () => {
     const control = findNativeMapControl();
@@ -1076,6 +1085,7 @@ function addFooterMenu() {
     createPW2B1FetchButton(),
     createFooterDivider(),
     createPW2B2Button(),
+    createPW2B2FetchButton(),
     createFooterDivider(),
     createPW2B3Button(),
     createFooterDivider(),
