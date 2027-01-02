@@ -87,7 +87,7 @@ test("adds the TEGP-inspired LTM actions", async () => {
   assert.equal(nav.tagName, "nav");
   const buttons = nav.children.filter(({ tagName }) => tagName === "button");
   assert.deepEqual(buttons.map(({ textContent }) => textContent), [
-    "PW2B-1", "PW2B-2", "PW2B-3", "Activities", "BOQ", "Less-5", "ReEncrypt", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
+    "PW2B-1", "PW2B-1 Fetch", "PW2B-2", "PW2B-3", "Activities", "BOQ", "Less-5", "ReEncrypt", "MAP", "🤖 Fill LTM", "Test Fetch LTM", "Stop Automation",
   ]);
 });
 

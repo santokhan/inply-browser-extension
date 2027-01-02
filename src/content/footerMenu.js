@@ -90,12 +90,14 @@ const LTM_FORMS = {
 
 function createFillLTMButton() {
   const button = createActionButton("🤖 Fill LTM", async () => {
-    const path = window.location.pathname;
-    if (isTenderPreparationPage(path)) {
+    if (isTenderPreparationPage(window.location.pathname)) {
       const fill = await waitForNextLtmFillLink();
       if (!fill)
         throw new Error("No LTM Fill link was found on Tender Preparation.");
       setLtmAutomationActive(true);
+      if (isPw2b1FillLink(fill)) return startPw2b1FromLtmQueue();
+      if (isPw2b2FillLink(fill)) return startPw2b2FromLtmQueue();
+      if (isPw2b3FillLink(fill)) return startPw2b3FromLtmQueue();
       if (isBoqFillLink(fill)) return startBoqFromLtmQueue();
       if (isActivitiesFillLink(fill)) return startActivitiesFromLtmQueue();
       if (isLessFillLink(fill)) return startLessFromLtmQueue();
@@ -121,7 +123,9 @@ function createLtmFetchTestButton() {
   return createActionButton("Test Fetch LTM", async () => {
     const createFetcher = window.TenddooLtmForms?.createOneByOneFetcher;
     if (typeof createFetcher !== "function") {
-      throw new Error("LTM fetch test is not ready yet. Try again in a moment.");
+      throw new Error(
+        "LTM fetch test is not ready yet. Try again in a moment.",
+      );
     }
 
     const fetcher = await createFetcher();
@@ -129,9 +133,16 @@ function createLtmFetchTestButton() {
     dialog._fetcher = fetcher;
     try {
       await advanceLtmFetchTest(dialog);
-      return { ok: true, message: "Opened the first LTM page in the fetch test." };
+      return {
+        ok: true,
+        message: "Opened the first LTM page in the fetch test.",
+      };
     } catch (error) {
-      setLtmFetchTestStatus(dialog, error?.message || "LTM fetch test failed.", true);
+      setLtmFetchTestStatus(
+        dialog,
+        error?.message || "LTM fetch test failed.",
+        true,
+      );
       throw error;
     }
   });
@@ -173,7 +184,11 @@ function createLtmFetchTestDialog() {
     try {
       await advanceLtmFetchTest(dialog);
     } catch (error) {
-      setLtmFetchTestStatus(dialog, error?.message || "Could not fetch the next page.", true);
+      setLtmFetchTestStatus(
+        dialog,
+        error?.message || "Could not fetch the next page.",
+        true,
+      );
     } finally {
       next.disabled = dialog._done;
     }
@@ -199,12 +214,18 @@ function setLtmFetchTestStatus(dialog, message, isError = false) {
 
 async function advanceLtmFetchTest(dialog) {
   if (!dialog?._fetcher || dialog._done) return;
-  setLtmFetchTestStatus(dialog, `Fetching page ${(dialog._fetcher.current || 0) + 1} of ${dialog._fetcher.total}...`);
+  setLtmFetchTestStatus(
+    dialog,
+    `Fetching page ${(dialog._fetcher.current || 0) + 1} of ${dialog._fetcher.total}...`,
+  );
   const step = await dialog._fetcher.next();
   if (step.done) {
     dialog._done = true;
     dialog._next.disabled = true;
-    setLtmFetchTestStatus(dialog, `Completed ${step.total} page${step.total === 1 ? "" : "s"}.`);
+    setLtmFetchTestStatus(
+      dialog,
+      `Completed ${step.total} page${step.total === 1 ? "" : "s"}.`,
+    );
     return;
   }
   dialog._fetcher.current = step.index;
@@ -246,26 +267,70 @@ function isBoqFillLink(link) {
   );
 }
 
+function getLtmFillLinkText(link) {
+  return link?.closest("tr")?.textContent || "";
+}
+
+function isPw2b1FillLink(link) {
+  return /e-?pw2b-?1|e-?tender\s+submission\s+letter/i.test(
+    getLtmFillLinkText(link),
+  );
+}
+
+function isPw2b2FillLink(link) {
+  return /e-?pw2b-?2|tenderer\s+information/i.test(
+    getLtmFillLinkText(link),
+  );
+}
+
+function isPw2b3FillLink(link) {
+  return /e-?pw2b-?3|personnel\s+information/i.test(
+    getLtmFillLinkText(link),
+  );
+}
+
 function isActivitiesFillLink(link) {
   return /activit/i.test(link?.closest("tr")?.textContent || "");
 }
 
 function isLessFillLink(link) {
-  return /quoted\s+price|less\s*-?\s*5/i.test(link?.closest("tr")?.textContent || "");
+  return /quoted\s+price|less\s*-?\s*5/i.test(
+    link?.closest("tr")?.textContent || "",
+  );
 }
 
 function startBoqFromLtmQueue() {
-  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
-    (item) => /^boq$/i.test(item.innerText || item.textContent || ""),
-  );
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) => /^boq$/i.test(item.innerText || item.textContent || ""));
   if (!button) throw new Error("BOQ control was not found.");
   button.click();
   return { ok: true, message: "Started BOQ in the LTM queue." };
 }
 
+function startPw2b2FromLtmQueue() {
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) => /^pw2b-2$/i.test(item.innerText || item.textContent || ""));
+  if (!button) throw new Error("PW2B-2 control was not found.");
+  button.click();
+  return { ok: true, message: "Started PW2B-2 in the LTM queue." };
+}
+
+function startPw2b3FromLtmQueue() {
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) => /^pw2b-3$/i.test(item.innerText || item.textContent || ""));
+  if (!button) throw new Error("PW2B-3 control was not found.");
+  button.click();
+  return { ok: true, message: "Started PW2B-3 in the LTM queue." };
+}
+
 function startActivitiesFromLtmQueue() {
-  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
-    (item) => /^activities$/i.test(item.innerText || item.textContent || ""),
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) =>
+    /^activities$/i.test(item.innerText || item.textContent || ""),
   );
   if (!button) throw new Error("Activities control was not found.");
   button.click();
@@ -273,18 +338,18 @@ function startActivitiesFromLtmQueue() {
 }
 
 function startLessFromLtmQueue() {
-  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
-    (item) => /^less-5$/i.test(item.innerText || item.textContent || ""),
-  );
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) => /^less-5$/i.test(item.innerText || item.textContent || ""));
   if (!button) throw new Error("Less-5 control was not found.");
   button.click();
   return { ok: true, message: "Started Less-5 in the LTM queue." };
 }
 
 function startPw2b1FromLtmQueue() {
-  const button = [...document.querySelectorAll("#tenddoo-footer-menu button")].find(
-    (item) => /^pw2b-1$/i.test(item.innerText || item.textContent || ""),
-  );
+  const button = [
+    ...document.querySelectorAll("#tenddoo-footer-menu button"),
+  ].find((item) => /^pw2b-1$/i.test(item.innerText || item.textContent || ""));
   if (!button) throw new Error("PW2B-1 control was not found.");
   // Reuse PW2B-1's fill, sign, verify, encrypt, and save handler.
   button.click();
@@ -347,7 +412,8 @@ async function waitForPendingReEncrypt(timeout = 120000) {
 }
 
 async function runQueuedLtmReEncrypt() {
-  if (window.sessionStorage?.getItem("inply-ltm-reencrypt-pending") !== "1") return;
+  if (window.sessionStorage?.getItem("inply-ltm-reencrypt-pending") !== "1")
+    return;
   await new Promise((resolve) => window.setTimeout(resolve, 500));
   if (!window.TenddooReEncrypt?.queueFromPreparation) {
     throw new Error("ReEncrypt is not ready yet.");
@@ -493,6 +559,15 @@ function createPW2B1Button() {
   return createPassiveFooterButton("PW2B-1");
 }
 
+function createPW2B1FetchButton() {
+  return createActionButton("PW2B-1 Fetch", async () => {
+    if (typeof window.TenddooPw2b1Fetch?.run !== "function") {
+      throw new Error("The PW2B-1 fetch workflow is not ready yet. Reload the page and try again.");
+    }
+    return window.TenddooPw2b1Fetch.run();
+  });
+}
+
 function createPW2B3Button() {
   return createPassiveFooterButton("PW2B-3");
 }
@@ -592,10 +667,16 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
     }
     const customer = stored?.activeExtensionCustomer || {};
     const details = { ...(values.tenderer_details || {}) };
-    if (!String(details.tenderers_legal_title || "").trim() && customer.businessName) {
+    if (
+      !String(details.tenderers_legal_title || "").trim() &&
+      customer.businessName
+    ) {
       details.tenderers_legal_title = customer.businessName;
     }
-    if (!String(details.tenderers_registered_address || "").trim() && customer.registeredAddress) {
+    if (
+      !String(details.tenderers_registered_address || "").trim() &&
+      customer.registeredAddress
+    ) {
       details.tenderers_registered_address = customer.registeredAddress;
     }
     values.tenderer_details = details;
@@ -621,18 +702,24 @@ async function fillSignEncryptSave({ formKey, form, pendingKey }) {
           form: automationForm,
         });
   if (!filled?.ok)
-    throw new Error(filled?.message || `Could not fill ${automationForm.name}.`);
+    throw new Error(
+      filled?.message || `Could not fill ${automationForm.name}.`,
+    );
   console.info("[BOQ] Fill completed", filled);
 
   const signed = await window.InplyContentRouter?.invoke("signAndVerify");
   if (!signed?.ok || !signed.verified) {
-      throw new Error(signed?.message || `Could not sign ${automationForm.name}.`);
+    throw new Error(
+      signed?.message || `Could not sign ${automationForm.name}.`,
+    );
   }
   console.info("[BOQ] Sign completed", signed);
 
   const encrypted = await window.InplyContentRouter?.invoke("onlyEncrypt");
   if (!encrypted?.ok)
-    throw new Error(encrypted?.message || `Could not encrypt ${automationForm.name}.`);
+    throw new Error(
+      encrypted?.message || `Could not encrypt ${automationForm.name}.`,
+    );
   console.info("[BOQ] Encryption completed", encrypted);
   await new Promise((resolve) => window.setTimeout(resolve, 500));
 
@@ -680,30 +767,46 @@ function resumeFillLtm() {
   if (window.sessionStorage?.getItem("tenddoo-fill-ltm") !== "1") return;
   if (isTenderPreparationPage()) {
     if (window.sessionStorage?.getItem("inply-boq-fill-ltm") === "1") return;
-    void runQueuedLtmReEncrypt().then(() => waitForPendingReEncrypt()).then(() => waitForNextLtmFillLink()).then((fill) => {
-      if (!fill) {
+    void runQueuedLtmReEncrypt()
+      .then(() => waitForPendingReEncrypt())
+      .then(() => waitForNextLtmFillLink())
+      .then((fill) => {
+        if (!fill) {
+          setLtmAutomationActive(false);
+          return;
+        }
+        if (isPw2b1FillLink(fill)) {
+          startPw2b1FromLtmQueue();
+          return;
+        }
+        if (isPw2b2FillLink(fill)) {
+          startPw2b2FromLtmQueue();
+          return;
+        }
+        if (isPw2b3FillLink(fill)) {
+          startPw2b3FromLtmQueue();
+          return;
+        }
+        if (isBoqFillLink(fill)) {
+          startBoqFromLtmQueue();
+          return;
+        }
+        if (isActivitiesFillLink(fill)) {
+          startActivitiesFromLtmQueue();
+          return;
+        }
+        if (isLessFillLink(fill)) {
+          startLessFromLtmQueue();
+          return;
+        }
+        fill.target = "_self";
+        fill.click();
+      })
+      .catch((error) => {
         setLtmAutomationActive(false);
-        return;
-      }
-      if (isBoqFillLink(fill)) {
-        startBoqFromLtmQueue();
-        return;
-      }
-      if (isActivitiesFillLink(fill)) {
-        startActivitiesFromLtmQueue();
-        return;
-      }
-      if (isLessFillLink(fill)) {
-        startLessFromLtmQueue();
-        return;
-      }
-      fill.target = "_self";
-      fill.click();
-    }).catch((error) => {
-      setLtmAutomationActive(false);
-      console.error("[Footer menu] Fill LTM ReEncrypt failed:", error);
-      window.alert(error?.message || "Fill LTM ReEncrypt failed.");
-    });
+        console.error("[Footer menu] Fill LTM ReEncrypt failed:", error);
+        window.alert(error?.message || "Fill LTM ReEncrypt failed.");
+      });
     return;
   }
   const form = detectCurrentLtmForm();
@@ -713,7 +816,10 @@ function resumeFillLtm() {
       startPw2b1FromLtmQueue();
     } catch (error) {
       setLtmAutomationActive(false);
-      console.error("[Footer menu] Could not resume PW2B-1 in Fill LTM:", error);
+      console.error(
+        "[Footer menu] Could not resume PW2B-1 in Fill LTM:",
+        error,
+      );
       window.alert(error?.message || "PW2B-1 control was not found.");
     }
     return;
@@ -955,6 +1061,7 @@ function addFooterMenu() {
   nav.append(
     dragHandle,
     createPW2B1Button(),
+    createPW2B1FetchButton(),
     createFooterDivider(),
     createPW2B2Button(),
     createFooterDivider(),
