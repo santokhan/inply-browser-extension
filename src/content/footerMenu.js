@@ -590,6 +590,15 @@ function createPW2B3Button() {
   return createPassiveFooterButton("PW2B-3");
 }
 
+function createPW2B3FetchButton() {
+  return createActionButton("PW2B-3 Fetch", async () => {
+    if (typeof window.TenddooPw2b3Fetch?.run !== "function") {
+      throw new Error("The PW2B-3 fetch workflow is not ready yet. Reload the page and try again.");
+    }
+    return window.TenddooPw2b3Fetch.run();
+  });
+}
+
 function createPassiveFooterButton(label) {
   const button = document.createElement("button");
   button.type = "button";
@@ -1088,6 +1097,7 @@ function addFooterMenu() {
     createPW2B2FetchButton(),
     createFooterDivider(),
     createPW2B3Button(),
+    createPW2B3FetchButton(),
     createFooterDivider(),
     createFooterNumberInput("tenddoo-activities-start-days", "Start days", "5"),
     createFooterNumberInput(
