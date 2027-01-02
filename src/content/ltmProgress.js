@@ -55,16 +55,19 @@
       && link.nextElementSibling.dataset.formId === formId
       ? link.nextElementSibling
       : null;
-    if (existing?.dataset.step === String(entry.step) && existing.dataset.label === entry.label) return;
+    if (existing?.dataset.step === String(entry.step)
+      && existing?.dataset.total === String(entry.total || STEPS.length)
+      && existing.dataset.label === entry.label) return;
     removeBadge(link);
     const badge = document.createElement("span");
     badge.className = "tenddoo-ltm-progress";
     badge.dataset.formId = formId;
     badge.dataset.step = String(entry.step);
+    badge.dataset.total = String(entry.total || STEPS.length);
     badge.dataset.label = entry.label;
     badge.title = `${entry.step}/5 — ${entry.label}`;
-    badge.setAttribute("aria-label", `Progress ${entry.step} of ${STEPS.length}: ${entry.label}`);
-    badge.title = `${entry.step}/${STEPS.length} completed`;
+    badge.setAttribute("aria-label", `Progress ${entry.step} of ${entry.total || STEPS.length}: ${entry.label}`);
+    badge.title = `${entry.step}/${entry.total || STEPS.length} completed`;
     const dots = document.createElement("span");
     dots.className = "tenddoo-ltm-progress-dots";
     for (let index = 1; index <= Math.min(STEPS.length, Number(entry.step) || 0); index += 1) {
@@ -91,7 +94,7 @@
           continue;
         }
         liveIds.add(formId);
-        if (/^encrypt$/i.test(clean(link.textContent)) && state[formId]?.step > 3) {
+        if (/^encrypt$/i.test(clean(link.textContent)) && state[formId]?.step > 3 && state[formId]?.total !== 5) {
           state[formId] = { step: 3, label: STEPS[2], updatedAt: Date.now() };
           changed = true;
         }
@@ -123,6 +126,21 @@
     if (isPreparation()) sync();
   }
 
+  function setFinal(formId, step) {
+    const id = String(formId || "");
+    const completed = Math.max(3, Math.min(5, Number(step) || 3));
+    if (!id) return;
+    const state = read();
+    state[id] = {
+      step: completed,
+      total: 5,
+      label: completed >= 5 ? FINAL_STEPS[1] : completed >= 4 ? FINAL_STEPS[0] : STEPS[2],
+      updatedAt: Date.now(),
+    };
+    write(state);
+    if (isPreparation()) sync();
+  }
+
   function setFromLink(link, step) {
     set(formIdFromLink(link), step);
   }
@@ -140,7 +158,7 @@
     sync();
   }
 
-  window.TenddooLtmProgress = { steps: STEPS, finalSteps: FINAL_STEPS, set, setFromLink, currentFormId, clear, sync };
+  window.TenddooLtmProgress = { steps: STEPS, finalSteps: FINAL_STEPS, set, setFinal, setFromLink, currentFormId, clear, sync };
 
   if (isPreparation()) {
     sync();

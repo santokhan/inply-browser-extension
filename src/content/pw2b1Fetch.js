@@ -6,6 +6,12 @@
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const text = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
   let running = false;
+
+  async function storageGet(keys) {
+    const storage = globalThis.chrome?.storage?.local || globalThis.browser?.storage?.local;
+    if (!storage) throw new Error("The extension context is unavailable. Reload the extension and this page.");
+    return storage.get(keys);
+  }
   const responseLabel = (element) => text(element.closest("tr")?.textContent || element.parentElement?.textContent)
     .replace(/[’‘]/g, "'");
 
@@ -42,7 +48,7 @@
   }
 
   function passwordFromStorage() {
-    return chrome.storage.local.get(["activeExtensionCustomer", "encryptPassword"]).then((stored) => {
+    return storageGet(["activeExtensionCustomer", "encryptPassword"]).then((stored) => {
       if (!stored?.activeExtensionCustomer?.tenantUid || !stored?.encryptPassword) {
         throw new Error("Log in with the Firebase-saved contractor and save the encryption password first.");
       }

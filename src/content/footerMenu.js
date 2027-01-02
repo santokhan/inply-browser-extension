@@ -568,6 +568,15 @@ function createPW2B1FetchButton() {
   });
 }
 
+function createReEncryptFetchButton() {
+  return createActionButton("ReEncrypt Fetch", async () => {
+    if (typeof window.TenddooReEncryptFetch?.run !== "function") {
+      throw new Error("The fetch-based ReEncrypt workflow is not ready yet. Reload the page and try again.");
+    }
+    return window.TenddooReEncryptFetch.run();
+  });
+}
+
 function createPW2B3Button() {
   return createPassiveFooterButton("PW2B-3");
 }
@@ -1082,6 +1091,7 @@ function addFooterMenu() {
     createPassiveFooterButton("Less-5"),
     createFooterDivider(),
     createPassiveFooterButton("ReEncrypt"),
+    createReEncryptFetchButton(),
     createMapButton(),
     createFooterDivider(),
     createFillLTMButton(),
