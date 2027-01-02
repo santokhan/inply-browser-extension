@@ -31,6 +31,14 @@
 			"isBackground": false,
 			"problemMatcher": [],
 			"group": "test"
+		},
+		{
+			"label": "Test PW2B-1 Fetch",
+			"type": "shell",
+			"command": "node --test src/content/pw2b1Fetch.test.js",
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
 		}
 	]
 }

@@ -262,9 +262,16 @@ function createStopAutomationButton() {
 }
 
 function isBoqFillLink(link) {
-  return /boq|priced\s+bill|bill\s+of\s+quantit|foundation\s+part|ground\s+floor|1st\s+floor|roof\s+chilacotha|tubewell/i.test(
-    link?.closest("tr")?.textContent || "",
-  );
+  const text = getLtmFillLinkText(link);
+  if (/boq|priced\s+bill|bill\s+of\s+quantit|tenderer's?\s+quoted\s+price|quoted\s+price|foundation\s+part|ground\s+floor|1st\s+floor|roof\s+chilacotha|tubewell/i.test(text)) {
+    return true;
+  }
+  return /^\s*fill\s*$/i.test(link?.textContent || "") &&
+    !isPw2b1FillLink(link) &&
+    !isPw2b2FillLink(link) &&
+    !isPw2b3FillLink(link) &&
+    !isActivitiesFillLink(link) &&
+    !isLessFillLink(link);
 }
 
 function getLtmFillLinkText(link) {
@@ -290,9 +297,76 @@ function isActivitiesFillLink(link) {
 }
 
 function isLessFillLink(link) {
-  return /quoted\s+price|less\s*-?\s*5/i.test(
+  return /less\s*-?\s*5/i.test(
     link?.closest("tr")?.textContent || "",
   );
+}
+
+function getPreparationFillLinks() {
+  return [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+    .filter((link) => /^\s*fill\s*$/i.test(link.textContent || ""));
+}
+
+function syncFooterProcessAvailability() {
+  if (!document.querySelectorAll) return;
+  const onPreparation = isTenderPreparationPage();
+  const fillLinks = onPreparation ? getPreparationFillLinks() : [];
+  const available = new Set();
+  const prefetchedForms = [
+    ...(window.TenddooLtmForms?.forms || []),
+    ...(window.TenddooLtmFormPrefetch || []),
+  ];
+
+  const getPrefetchedFormKey = (link) => {
+    const href = link?.getAttribute?.("href");
+    if (!href) return null;
+    let absoluteHref;
+    try {
+      absoluteHref = new URL(href, window.location.href).href;
+    } catch {
+      return null;
+    }
+    return prefetchedForms.find((item) =>
+      item?.href === absoluteHref || item?.href === href
+    )?.formKey || null;
+  };
+
+  fillLinks.forEach((link) => {
+    const formKey = getPrefetchedFormKey(link);
+    if (formKey === "e_tender_submission_letter" || isPw2b1FillLink(link))
+      available.add("PW2B-1");
+    if (formKey === "tenderer_information" || isPw2b2FillLink(link))
+      available.add("PW2B-2");
+    if (formKey === "personnel_information" || isPw2b3FillLink(link))
+      available.add("PW2B-3");
+    if (formKey === "activities_form" || isActivitiesFillLink(link))
+      available.add("Activities");
+    if (
+      formKey === "priced_boq" ||
+      formKey === "tenderers_quoted_price" ||
+      isBoqFillLink(link)
+    ) available.add("BOQ");
+    if (formKey === "tenderers_quoted_price" && isLessFillLink(link))
+      available.add("Less-5");
+    if (isLessFillLink(link)) available.add("Less-5");
+  });
+
+  if (onPreparation) {
+    const hasEncryptLink = [...document.querySelectorAll(
+      'a[href*="action=Encrypt"], a',
+    )].some((link) =>
+      /^\s*encrypt\s*$/i.test(link.textContent || "") ||
+      /action=Encrypt/i.test(link.getAttribute("href") || ""),
+    );
+    if (hasEncryptLink) available.add("ReEncrypt");
+  }
+
+  [...document.querySelectorAll(
+    "#tenddoo-footer-menu button[data-footer-process-action]",
+  )].forEach((button) => {
+    const label = String(button.innerText || button.textContent || "").trim();
+    button.disabled = !available.has(label);
+  });
 }
 
 function startBoqFromLtmQueue() {
@@ -673,8 +747,24 @@ function createActionButton(label, action) {
   button.type = "button";
   button.textContent = label;
   button.innerText = label;
+  const processLabels = new Set([
+    "PW2B-1",
+    "PW2B-2",
+    "PW2B-3",
+    "Activities",
+    "BOQ",
+    "Less-5",
+    "ReEncrypt",
+  ]);
+  if (processLabels.has(label)) {
+    button.setAttribute("data-footer-process-action", "true");
+  }
   button.addEventListener("click", async (event) => {
     event.preventDefault();
+    if (processLabels.has(label)) {
+      [...(document.querySelectorAll?.("#tenddoo-footer-menu button[data-footer-process-action]") || [])]
+        .forEach((control) => { control.disabled = true; });
+    }
     button.disabled = true;
     button.textContent = `${label}...`;
     button.innerText = `${label}...`;
@@ -696,6 +786,7 @@ function createActionButton(label, action) {
         button.disabled = false;
         button.textContent = label;
         button.innerText = label;
+        syncFooterProcessAvailability();
       }, 1200);
     }
   });
@@ -1143,6 +1234,7 @@ function addFooterMenu() {
 
   menuHost.append(nav);
   document.documentElement.append(menuHost);
+  syncFooterProcessAvailability();
   enableFooterDragging(menuHost, dragHandle);
 }
 
@@ -1224,9 +1316,11 @@ if (window.location.hostname === "www.eprocure.gov.bd") {
 
     if (isLoggedIn && !menu) addFooterMenu();
     else if (!isLoggedIn && menu) menu.remove();
+    if (menu || isLoggedIn) syncFooterProcessAvailability();
   };
 
   syncFooterMenu();
+  window.addEventListener?.("tenddoo:ltm-forms-ready", syncFooterProcessAvailability);
   resumeFillLtm();
   resumeAutomatedForm(
     "priced_bill_of_quantities",

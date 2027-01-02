@@ -211,6 +211,19 @@
     const savedLink = [...prepDoc.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
       .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(progressId));
     if (savedLink) updateCurrentRow(progressId, savedLink, prepDoc);
+    const alreadyEncrypted = await refreshCurrentRow(
+      progressId,
+      doc.getElementById("hdnTenderId")?.value || "",
+    );
+    if (!alreadyEncrypted) {
+      if (typeof window.TenddooReEncryptFetch?.run !== "function") {
+        throw new Error("The PW2B-1 form was saved but ReEncrypt is not ready. Reload the page and try again.");
+      }
+      const reencrypted = await window.TenddooReEncryptFetch.run(progressId);
+      if (!reencrypted?.ok) {
+        throw new Error(reencrypted?.message || "Could not complete PW2B-1 ReEncrypt.");
+      }
+    }
     return { ok: true, message: "PW2B-1 filled, signed, encrypted, and saved with fetch/API calls only." };
   }
 
@@ -221,6 +234,28 @@
     const sourceCell = sourceLink?.closest("tr")?.querySelector("td:nth-child(2)");
     if (!currentCell || !sourceCell) return;
     currentCell.replaceChildren(document.importNode(sourceCell, true));
+  }
+
+  async function refreshCurrentRow(formId, tenderId) {
+    const preparationUrl = `${window.location.pathname}?tab=4&tenderId=${encodeURIComponent(tenderId || "")}`;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt) await wait(500);
+      const response = await request(preparationUrl);
+      const doc = new DOMParser().parseFromString(response.body, "text/html");
+      const savedLink = [...doc.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+        .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
+      const savedRow = savedLink?.closest("tr");
+      if (!savedRow) continue;
+
+      updateCurrentRow(formId, savedLink, doc);
+      const rowText = text(savedRow.textContent);
+      const isEncrypted = /\bencrypted\b/i.test(rowText) && !/\bencrypt\b/i.test(rowText);
+      if (isEncrypted) return true;
+      const encryptLink = [...savedRow.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+        .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("action") === "Encrypt");
+      if (encryptLink) return false;
+    }
+    throw new Error("PW2B-1 was submitted, but Tender Preparation did not show its updated form actions.");
   }
 
   async function fetchPw2b1() {
