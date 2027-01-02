@@ -20,7 +20,8 @@ Reference library for the e-GP LTM forms used by Tenddoo. Each entry includes th
 
 [Open the HTML form](./activities-form.html) · ![Activities preview](./activities-form.png)
 
-> Activities pages can contain many duplicate activity forms or rows.
+> Activities can contain repeated rows. Activities Fetch applies the configured
+> start-days and duration pair to every row before signing and saving.
 
 ### Priced Bill of Quantities (BOQ)
 

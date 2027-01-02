@@ -599,6 +599,15 @@ function createPW2B3FetchButton() {
   });
 }
 
+function createActivitiesFetchButton() {
+  return createActionButton("Activities Fetch", async () => {
+    if (typeof window.TenddooActivitiesFetch?.run !== "function") {
+      throw new Error("The Activities fetch workflow is not ready yet. Reload the page and try again.");
+    }
+    return window.TenddooActivitiesFetch.run();
+  });
+}
+
 function createPassiveFooterButton(label) {
   const button = document.createElement("button");
   button.type = "button";
@@ -1106,6 +1115,7 @@ function addFooterMenu() {
       "20",
     ),
     createPassiveFooterButton("Activities"),
+    createActivitiesFetchButton(),
     createFooterDivider(),
     createPassiveFooterButton("BOQ"),
     createPassiveFooterButton("Less-5"),
