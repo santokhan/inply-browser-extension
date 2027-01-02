@@ -137,6 +137,33 @@
         && (!formId || new URL(link.href, window.location.href).searchParams.get("formId") === String(formId)));
   }
 
+  async function waitForEncryptLink(formId) {
+    const currentLink = findEncryptLink(formId);
+    if (currentLink) return currentLink;
+
+    const tenderId = new URL(window.location.href).searchParams.get("tenderId") || "";
+    const preparationUrl = `${window.location.pathname}?tab=4&tenderId=${encodeURIComponent(tenderId)}`;
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      if (attempt) await new Promise((resolve) => setTimeout(resolve, 500));
+      const preparation = await request(preparationUrl);
+      const doc = new DOMParser().parseFromString(preparation.body, "text/html");
+      const link = [...doc.querySelectorAll('a[href*="BidFormLTM.jsp"][href*="action=Encrypt"]')]
+        .find((candidate) => !formId
+          || new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
+      if (link) {
+        link.href = new URL(link.getAttribute("href"), window.location.href).href;
+        return link;
+      }
+      const savedLink = [...doc.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+        .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
+      const rowText = clean(savedLink?.closest("tr")?.textContent);
+      if (savedLink && /\bencrypted\b/i.test(rowText)) {
+        return null;
+      }
+    }
+    return null;
+  }
+
   function markEncrypted(formId) {
     const links = [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
       .filter((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
@@ -183,8 +210,11 @@
     if (running) return { ok: false, message: "ReEncrypt Fetch is already running." };
     running = true;
     try {
-      const link = findEncryptLink(requestedFormId);
-      if (!link) throw new Error("No Encrypt link was found on Tender Preparation.");
+      const link = await waitForEncryptLink(requestedFormId);
+      if (!link) {
+        if (requestedFormId) return { ok: true, message: "The form is already encrypted." };
+        throw new Error("No Encrypt link was found on Tender Preparation.");
+      }
       const password = await getPassword();
       const encryptedPage = await request(link.href);
       const doc = new DOMParser().parseFromString(encryptedPage.body, "text/html");
