@@ -78,14 +78,16 @@
   }
 
   function markEncrypted(formId) {
-    const link = [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
-      .find((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
-    const cell = link?.closest("tr")?.querySelector("td:nth-child(2)");
-    if (!cell) return;
-    cell.replaceChildren();
+    const links = [...document.querySelectorAll('a[href*="BidFormLTM.jsp"]')]
+      .filter((candidate) => new URL(candidate.href, window.location.href).searchParams.get("formId") === String(formId));
+    const link = links.find((candidate) => /^(?:Encrypt|Fill)$/i.test(clean(candidate.textContent)));
+    if (!link) return;
+    if (link.nextElementSibling?.classList.contains("tenddoo-ltm-progress")) {
+      link.nextElementSibling.remove();
+    }
     const label = document.createElement("b");
     label.textContent = "Encrypted";
-    cell.append(label);
+    link.replaceWith(label);
   }
 
   async function serverConfirmsEncrypted(formId, tenderId) {
